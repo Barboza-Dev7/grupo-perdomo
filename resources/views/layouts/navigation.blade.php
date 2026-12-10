@@ -18,7 +18,7 @@
         aria-label="Expandir menú" :aria-label="navigationOpen ? 'Contraer menú' : 'Expandir menú'"
         aria-expanded="false" :aria-expanded="navigationOpen"
         :title="navigationOpen ? 'Contraer menú' : 'Expandir menú'" @click="navigationOpen = !navigationOpen">
-        <img src="{{ asset('grupo-perdomo-gp-sidebar.png') }}" alt="" width="80" height="42">
+        <img src="{{ asset('grupo-perdomo-gp-sidebar-azul.png') }}" alt="" width="80" height="42">
         <span class="panel-brand-name" aria-hidden="true">Grupo<strong>Perdomo</strong></span>
         <x-panel-icon name="chevron" />
     </button>

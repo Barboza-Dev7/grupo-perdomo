@@ -103,7 +103,7 @@
 
             <header class="panel-header">
                 <a class="panel-header-brand" href="{{ route('dashboard') }}" data-panel-open="home">
-                    <img src="{{ asset('grupo-perdomo-gp.png') }}" alt="" width="80" height="42">
+                    <img src="{{ asset('grupo-perdomo-gp-azul.png') }}" alt="" width="80" height="42">
                     <span>Grupo Perdomo</span>
                 </a>
 

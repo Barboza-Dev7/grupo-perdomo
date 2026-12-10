@@ -59,19 +59,20 @@ The Laravel framework is open-sourced software licensed under the [MIT license](
 
 ## Paleta de Grupo Perdomo
 
-`public/brand.css` define los colores compartidos por la portada y las vistas Blade.
-En CSS, usa las variables `--brand-*`. En Tailwind, usa clases como `bg-brand-light`,
-`text-brand-navy` y `border-brand-emerald`.
+Los colores compartidos por la portada, el acceso y el panel se definen en
+`public/brand.css`. Usa las variables `--brand-*` en CSS y las clases de color
+que las referencian en `tailwind.config.js`, como `bg-brand-primary` y `text-brand-navy`.
 
 | Color | HEX | Variable | Uso |
 | --- | --- | --- | --- |
-| Azul marino | `#0B1F35` | `--brand-navy` | Navegación, encabezados y texto principal |
-| Verde esmeralda | `#008F50` | `--brand-emerald` | Acciones principales y elementos activos |
-| Verde brillante | `#22C55E` | `--brand-bright` | Acentos e indicadores positivos |
-| Blanco | `#FFFFFF` | `--brand-white` | Tarjetas, superficies y texto sobre fondos oscuros |
-| Gris claro | `#F4F6F9` | `--brand-light` | Fondo general de la plataforma |
-| Gris pizarra | `#64748B` | `--brand-slate` | Texto secundario sobre blanco |
-
-Usa `--brand-action` cuando el esmeralda requiera más contraste para texto o botones
-con texto blanco. Para bordes de controles, usa `--brand-border`. Usa `--brand-divider` en separadores
-y `--brand-tint` para fondos de acentos.
+| Azul marino profundo | `#0F2035` | `--brand-navy` | Menú lateral y texto principal |
+| Azul marino secundario | `#1E3A5F` | `--brand-navy-secondary` | Menús desplegables y elementos secundarios |
+| Azul eléctrico principal | `#2563EB` | `--brand-primary` | Botones, pestañas activas e iconos |
+| Azul eléctrico oscuro | `#1D4ED8` | `--brand-primary-hover` | Hover de botones y texto de opciones seleccionadas |
+| Azul luminoso | `#60A5FA` | `--brand-accent` | Acentos visuales y degradados |
+| Azul suave | `#DBEAFE` | `--brand-tint` | Fondos de iconos y elementos seleccionados |
+| Azul muy claro | `#EFF6FF` | `--brand-subtle` | Fondos secundarios y encabezados |
+| Gris azulado | `#F1F5F9` | `--brand-light` | Fondo general de la aplicación |
+| Blanco | `#FFFFFF` | `--brand-white` | Tarjetas, tablas y formularios |
+| Gris de bordes | `#E2E8F0` | `--brand-border` | Bordes y separadores |
+| Gris pizarra | `#64748B` | `--brand-slate` | Texto secundario y descripciones |

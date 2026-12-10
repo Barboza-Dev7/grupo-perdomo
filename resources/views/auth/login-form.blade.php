@@ -7,7 +7,7 @@
 
     <div class="portal-login-card">
         <div class="portal-brand portal-login-brand" aria-label="Grupo Perdomo">
-            <img class="portal-monogram" src="{{ asset('grupo-perdomo-gp.png') }}" alt="" width="80" height="42">
+            <img class="portal-monogram" src="{{ asset('grupo-perdomo-gp-azul.png') }}" alt="" width="80" height="42">
             <span class="portal-wordmark" aria-hidden="true">Grupo<strong>Perdomo</strong></span>
         </div>
         <h2 id="portal-login-title" tabindex="-1">Iniciar sesión</h2>

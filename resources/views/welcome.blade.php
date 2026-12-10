@@ -60,7 +60,7 @@
     <header class="portal-header">
         <div class="portal-header-inner">
             <a class="portal-brand" href="{{ url('/') }}" @guest data-portal-view="home" @endguest aria-label="Grupo Perdomo, inicio">
-                <img class="portal-monogram" src="{{ asset('grupo-perdomo-gp.png') }}" alt="" width="80" height="42">
+                <img class="portal-monogram" src="{{ asset('grupo-perdomo-gp-azul.png') }}" alt="" width="80" height="42">
                 <span class="portal-wordmark" aria-hidden="true">Grupo<strong>Perdomo</strong></span>
             </a>
 
@@ -112,18 +112,18 @@
             <svg class="portal-wave" viewBox="0 0 1440 430" preserveAspectRatio="none" aria-hidden="true">
                 <defs>
                     <linearGradient id="portal-ribbon" x1="0" y1="1" x2="1" y2=".35" gradientUnits="objectBoundingBox">
-                        <stop stop-color="var(--brand-emerald)"/><stop offset=".29" stop-color="var(--brand-bright)"/><stop offset=".55" stop-color="var(--brand-navy)"/><stop offset=".84" stop-color="var(--brand-action)"/><stop offset="1" stop-color="var(--brand-bright)"/>
+                        <stop stop-color="var(--brand-primary)"/><stop offset=".29" stop-color="var(--brand-accent)"/><stop offset=".55" stop-color="var(--brand-navy)"/><stop offset=".84" stop-color="var(--brand-primary)"/><stop offset="1" stop-color="var(--brand-accent)"/>
                     </linearGradient>
                     <linearGradient id="portal-edge" x1="0" x2="1">
-                        <stop stop-color="var(--brand-emerald)" stop-opacity="0"/><stop offset=".64" stop-color="var(--brand-bright)"/><stop offset=".82" stop-color="var(--brand-white)"/><stop offset="1" stop-color="var(--brand-bright)"/>
+                        <stop stop-color="var(--brand-primary)" stop-opacity="0"/><stop offset=".64" stop-color="var(--brand-accent)"/><stop offset=".82" stop-color="var(--brand-white)"/><stop offset="1" stop-color="var(--brand-accent)"/>
                     </linearGradient>
                     <linearGradient id="portal-arc" x1="0" x2="1">
-                        <stop stop-color="var(--brand-emerald)" stop-opacity=".08"/><stop offset=".48" stop-color="var(--brand-emerald)" stop-opacity=".4"/><stop offset="1" stop-color="var(--brand-navy)" stop-opacity="0"/>
+                        <stop stop-color="var(--brand-primary)" stop-opacity=".08"/><stop offset=".48" stop-color="var(--brand-primary)" stop-opacity=".4"/><stop offset="1" stop-color="var(--brand-navy)" stop-opacity="0"/>
                     </linearGradient>
                 </defs>
                 <g class="portal-wave-home">
                     <path fill="url(#portal-arc)" d="M1010 0h390c-172 36-259 145-300 271l-156 34C957 170 965 67 1010 0Z"/>
-                    <path fill="var(--brand-emerald)" opacity=".30" d="M1180 0h140c-107 48-196 155-238 277l-52 9C1066 161 1111 64 1180 0Z"/>
+                    <path fill="var(--brand-primary)" opacity=".30" d="M1180 0h140c-107 48-196 155-238 277l-52 9C1066 161 1111 64 1180 0Z"/>
                     <path fill="url(#portal-ribbon)" d="M499 430c170-132 305-146 463-130 168 17 334-24 478-161v178c-161 105-301 100-488 102-146 1-265-1-453 11Z"/>
                     <path fill="var(--brand-navy)" opacity=".71" d="M600 430c126-90 217-110 330-91 194 32 347 3 510-89v106L600 430Z"/>
                     <path d="M654 420c210-53 370-36 542-107 104-43 182-106 244-173" fill="none" stroke="url(#portal-edge)" stroke-width="2"/>

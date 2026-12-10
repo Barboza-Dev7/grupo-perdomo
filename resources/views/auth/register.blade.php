@@ -40,7 +40,7 @@
         </div>
 
         <div class="flex items-center justify-end mt-4">
-            <a class="underline text-sm text-brand-slate hover:text-brand-navy rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-emerald" href="{{ route('login') }}">
+            <a class="underline text-sm text-brand-slate hover:text-brand-navy rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-primary" href="{{ route('login') }}">
                 {{ __('Already registered?') }}
             </a>
 
