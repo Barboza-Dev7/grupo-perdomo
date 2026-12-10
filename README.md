@@ -56,3 +56,22 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+## Paleta de Grupo Perdomo
+
+`public/brand.css` define los colores compartidos por la portada y las vistas Blade.
+En CSS, usa las variables `--brand-*`. En Tailwind, usa clases como `bg-brand-light`,
+`text-brand-navy` y `border-brand-emerald`.
+
+| Color | HEX | Variable | Uso |
+| --- | --- | --- | --- |
+| Azul marino | `#0B1F35` | `--brand-navy` | Navegación, encabezados y texto principal |
+| Verde esmeralda | `#008F50` | `--brand-emerald` | Acciones principales y elementos activos |
+| Verde brillante | `#22C55E` | `--brand-bright` | Acentos e indicadores positivos |
+| Blanco | `#FFFFFF` | `--brand-white` | Tarjetas, superficies y texto sobre fondos oscuros |
+| Gris claro | `#F4F6F9` | `--brand-light` | Fondo general de la plataforma |
+| Gris pizarra | `#64748B` | `--brand-slate` | Texto secundario sobre blanco |
+
+Usa `--brand-action` cuando el esmeralda requiera más contraste para texto o botones
+con texto blanco. Para bordes de controles, usa `--brand-border`. Usa `--brand-divider` en separadores
+y `--brand-tint` para fondos de acentos.

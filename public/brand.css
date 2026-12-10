@@ -1,0 +1,13 @@
+:root {
+    --brand-navy: #0B1F35;
+    --brand-emerald: #008F50;
+    --brand-bright: #22C55E;
+    --brand-white: #FFFFFF;
+    --brand-light: #F4F6F9;
+    --brand-slate: #64748B;
+
+    --brand-action: color-mix(in srgb, var(--brand-emerald) 85%, var(--brand-navy));
+    --brand-border: color-mix(in srgb, var(--brand-slate) 36%, var(--brand-white));
+    --brand-divider: color-mix(in srgb, var(--brand-slate) 18%, var(--brand-white));
+    --brand-tint: color-mix(in srgb, var(--brand-bright) 13%, var(--brand-white));
+}

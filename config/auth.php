@@ -4,6 +4,8 @@ use App\Models\User;
 
 return [
 
+    'admin_initial_password' => env('ADMIN_INITIAL_PASSWORD'),
+
     /*
     |--------------------------------------------------------------------------
     | Authentication Defaults

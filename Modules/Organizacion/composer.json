@@ -1,0 +1,8 @@
+{
+    "name": "grupo-perdomo/organizacion",
+    "autoload": {
+        "psr-4": {
+            "Modules\\Organizacion\\": "app/"
+        }
+    }
+}

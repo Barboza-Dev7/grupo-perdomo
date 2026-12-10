@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="csrf-token" content="{{ csrf_token() }}">
+        <title>{{ $title ?? 'Panel general' }} | Grupo Perdomo</title>
+
+        <link rel="preconnect" href="https://fonts.bunny.net">
+        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="{{ asset('brand.css') }}">
+        <link rel="stylesheet" href="{{ asset('panel.css') }}">
+        @vite(['resources/css/app.css', 'resources/js/app.js'])
+    </head>
+    <body class="panel font-sans antialiased">
+        @php
+            $panelUser = auth()->user();
+            $initials = str($panelUser->name)->squish()->explode(' ')->take(2)
+                ->map(fn ($word) => str($word)->substr(0, 1)->upper())->implode('');
+            $role = $panelUser->getRoleNames()->first();
+            $panelTabs = [
+                'home' => ['label' => 'Panel general', 'title' => 'Panel general', 'url' => route('dashboard')],
+                'profile' => ['label' => 'Mi perfil', 'title' => 'Mi perfil', 'url' => route('profile.edit')],
+            ];
+            $activeTab = match (true) {
+                request()->routeIs('profile.edit') => 'profile',
+                request()->routeIs('organizacion.index') => 'organizacion',
+                request()->routeIs('organizacion.empresas.*') => 'empresas',
+                request()->routeIs('organizacion.marcas.*') => 'marcas',
+                request()->routeIs('organizacion.sedes.*') => 'sedes',
+                default => 'home',
+            };
+
+            if (\Illuminate\Support\Facades\Route::has('organizacion.index')) {
+                $panelTabs['organizacion'] = [
+                    'label' => 'Organización',
+                    'title' => 'Organización',
+                    'url' => route('organizacion.index'),
+                ];
+                $panelTabs['empresas'] = [
+                    'label' => 'Empresas',
+                    'title' => $activeTab === 'empresas' ? (string) ($title ?? 'Empresas') : 'Empresas',
+                    'url' => $activeTab === 'empresas' ? request()->fullUrl() : route('organizacion.empresas.index'),
+                    'showInMenu' => false,
+                ];
+                $panelTabs['marcas'] = [
+                    'label' => 'Marcas',
+                    'title' => $activeTab === 'marcas' ? (string) ($title ?? 'Marcas') : 'Marcas',
+                    'url' => $activeTab === 'marcas' ? request()->fullUrl() : route('organizacion.marcas.index'),
+                    'showInMenu' => false,
+                ];
+                $panelTabs['sedes'] = [
+                    'label' => 'Sedes',
+                    'title' => $activeTab === 'sedes' ? (string) ($title ?? 'Sedes') : 'Sedes',
+                    'url' => $activeTab === 'sedes' ? request()->fullUrl() : route('organizacion.sedes.index'),
+                    'showInMenu' => false,
+                ];
+            }
+        @endphp
+
+        <a class="panel-skip-link" href="#panel-main">Saltar al contenido</a>
+
+        <div class="panel-shell" x-data="panelTabs" data-panel-tabs="{{ json_encode($panelTabs) }}"
+            data-panel-active="{{ $activeTab }}" data-panel-login="{{ route('login') }}"
+            data-panel-storage="{{ hash_hmac('sha256', session()->getId(), config('app.key')) }}"
+            @click="follow($event)" @popstate.window="restoreFromHistory()" hx-history="false">
+            @include('layouts.navigation')
+
+            <header class="panel-header">
+                <a class="panel-header-brand" href="{{ route('dashboard') }}" data-panel-open="home">
+                    <img src="{{ asset('grupo-perdomo-gp.png') }}" alt="" width="80" height="42">
+                    <span>Grupo Perdomo</span>
+                </a>
+
+                <div class="panel-tools">
+                    <div class="panel-search">
+                        <x-panel-icon name="search" />
+                        <input type="search" aria-label="Buscar en el sistema"
+                            placeholder="Buscar en el sistema (órdenes, compras, inventario, etc.)" disabled>
+                    </div>
+
+                    <button class="panel-control panel-notifications" type="button" aria-label="Notificaciones" disabled>
+                        <x-panel-icon name="bell" />
+                    </button>
+
+                    <details class="panel-account"
+                        @click.outside="$el.open = false"
+                        @keydown.escape="if ($el.open) { $el.open = false; $el.querySelector('summary').focus() }">
+                        <summary class="panel-control panel-account-toggle" aria-label="Opciones de la cuenta de {{ $panelUser->name }}">
+                            <span class="panel-avatar" aria-hidden="true">{{ $initials }}</span>
+                            <span class="panel-account-name">{{ $panelUser->name }}</span>
+                            <x-panel-icon name="chevron" />
+                        </summary>
+
+                        <div class="panel-account-menu">
+                            <a href="{{ route('profile.edit') }}" data-panel-open="profile">Mi perfil</a>
+                            <form method="POST" action="{{ route('logout') }}">
+                                @csrf
+                                <button type="submit">Cerrar sesión</button>
+                            </form>
+                        </div>
+                    </details>
+                </div>
+            </header>
+
+            @include('layouts.panel-tabs')
+
+            <main class="panel-main" id="panel-main" tabindex="-1" x-ref="workspace">
+                <section class="panel-tab-page" id="panel-page-{{ $activeTab }}" data-panel-page="{{ $activeTab }}"
+                    :role="'tabpanel'" :aria-labelledby="'panel-tab-{{ $activeTab }}'" tabindex="0">
+                    {{ $slot }}
+                </section>
+            </main>
+        </div>
+    </body>
+</html>
