@@ -14,6 +14,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $showLogin ? 'Iniciar sesión' : 'Portal Interno' }} | Grupo Perdomo</title>
+    <link rel="stylesheet" href="{{ asset('brand.css') }}">
     <link rel="stylesheet" href="{{ asset('welcome.css') }}">
 </head>
 <body @class(['portal', 'portal--login' => $showLogin])>
@@ -111,29 +112,29 @@
             <svg class="portal-wave" viewBox="0 0 1440 430" preserveAspectRatio="none" aria-hidden="true">
                 <defs>
                     <linearGradient id="portal-ribbon" x1="0" y1="1" x2="1" y2=".35" gradientUnits="objectBoundingBox">
-                        <stop stop-color="#00723f"/><stop offset=".29" stop-color="#0ace63"/><stop offset=".55" stop-color="#004638"/><stop offset=".84" stop-color="#006447"/><stop offset="1" stop-color="#13df72"/>
+                        <stop stop-color="var(--brand-emerald)"/><stop offset=".29" stop-color="var(--brand-bright)"/><stop offset=".55" stop-color="var(--brand-navy)"/><stop offset=".84" stop-color="var(--brand-action)"/><stop offset="1" stop-color="var(--brand-bright)"/>
                     </linearGradient>
                     <linearGradient id="portal-edge" x1="0" x2="1">
-                        <stop stop-color="#008958" stop-opacity="0"/><stop offset=".64" stop-color="#0be879"/><stop offset=".82" stop-color="#ccffda"/><stop offset="1" stop-color="#13df72"/>
+                        <stop stop-color="var(--brand-emerald)" stop-opacity="0"/><stop offset=".64" stop-color="var(--brand-bright)"/><stop offset=".82" stop-color="var(--brand-white)"/><stop offset="1" stop-color="var(--brand-bright)"/>
                     </linearGradient>
                     <linearGradient id="portal-arc" x1="0" x2="1">
-                        <stop stop-color="#00885a" stop-opacity=".08"/><stop offset=".48" stop-color="#019a70" stop-opacity=".4"/><stop offset="1" stop-color="#003755" stop-opacity="0"/>
+                        <stop stop-color="var(--brand-emerald)" stop-opacity=".08"/><stop offset=".48" stop-color="var(--brand-emerald)" stop-opacity=".4"/><stop offset="1" stop-color="var(--brand-navy)" stop-opacity="0"/>
                     </linearGradient>
                 </defs>
                 <g class="portal-wave-home">
                     <path fill="url(#portal-arc)" d="M1010 0h390c-172 36-259 145-300 271l-156 34C957 170 965 67 1010 0Z"/>
-                    <path fill="#075e54" opacity=".30" d="M1180 0h140c-107 48-196 155-238 277l-52 9C1066 161 1111 64 1180 0Z"/>
+                    <path fill="var(--brand-emerald)" opacity=".30" d="M1180 0h140c-107 48-196 155-238 277l-52 9C1066 161 1111 64 1180 0Z"/>
                     <path fill="url(#portal-ribbon)" d="M499 430c170-132 305-146 463-130 168 17 334-24 478-161v178c-161 105-301 100-488 102-146 1-265-1-453 11Z"/>
-                    <path fill="#003e36" opacity=".71" d="M600 430c126-90 217-110 330-91 194 32 347 3 510-89v106L600 430Z"/>
+                    <path fill="var(--brand-navy)" opacity=".71" d="M600 430c126-90 217-110 330-91 194 32 347 3 510-89v106L600 430Z"/>
                     <path d="M654 420c210-53 370-36 542-107 104-43 182-106 244-173" fill="none" stroke="url(#portal-edge)" stroke-width="2"/>
-                    <path fill="#f5f7fb" d="M0 430c213-51 339-2 529-18 187-16 286-19 452-14 168 6 328-20 459-110v142Z"/>
+                    <path fill="var(--brand-light)" d="M0 430c213-51 339-2 529-18 187-16 286-19 452-14 168 6 328-20 459-110v142Z"/>
                 </g>
                 <g class="portal-wave-login">
                     <path fill="url(#portal-arc)" d="M820 0h480c-177 33-272 120-313 254l-170 58C746 184 758 71 820 0Z"/>
                     <path fill="url(#portal-ribbon)" d="M0 430c209-155 406-123 565-116 253 10 400-88 523-110 158-28 260-61 352-110v247c-173 55-341 66-495 66-382 0-576 5-945 23Z"/>
-                    <path fill="#003e36" opacity=".72" d="M0 430c257-100 370-83 569-80 282 4 384-74 561-106 144-27 233-66 310-114v241c-206 45-490 46-726 46-259 0-476-5-714 13Z"/>
+                    <path fill="var(--brand-navy)" opacity=".72" d="M0 430c257-100 370-83 569-80 282 4 384-74 561-106 144-27 233-66 310-114v241c-206 45-490 46-726 46-259 0-476-5-714 13Z"/>
                     <path d="M38 425c226-70 435-60 626-81 267-28 397-100 462-126 131-53 238-65 314-121" fill="none" stroke="url(#portal-edge)" stroke-width="2"/>
-                    <path fill="#f5f7fb" d="M0 430c215-41 419-11 655-23 141-7 273-42 441-56 141-12 253-47 344-92v171Z"/>
+                    <path fill="var(--brand-light)" d="M0 430c215-41 419-11 655-23 141-7 273-42 441-56 141-12 253-47 344-92v171Z"/>
                 </g>
             </svg>
         </section>

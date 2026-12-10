@@ -4,31 +4,65 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
+        <title>{{ $title ?? 'Panel general' }} | Grupo Perdomo</title>
 
-        <title>{{ config('app.name', 'Laravel') }}</title>
-
-        <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
-
-        <!-- Scripts -->
+        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="{{ asset('brand.css') }}">
+        <link rel="stylesheet" href="{{ asset('panel.css') }}">
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="font-sans antialiased">
-        <div class="min-h-screen bg-gray-100">
+    <body class="panel font-sans antialiased">
+        @php
+            $panelUser = auth()->user();
+            $initials = str($panelUser->name)->squish()->explode(' ')->take(2)
+                ->map(fn ($word) => str($word)->substr(0, 1)->upper())->implode('');
+            $role = $panelUser->getRoleNames()->first();
+        @endphp
+
+        <a class="panel-skip-link" href="#panel-main">Saltar al contenido</a>
+
+        <div class="panel-shell" x-data="{ navigationOpen: false }">
             @include('layouts.navigation')
 
-            <!-- Page Heading -->
-            @isset($header)
-                <header class="bg-white shadow">
-                    <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
-                        {{ $header }}
-                    </div>
-                </header>
-            @endisset
+            <header class="panel-header">
+                <a class="panel-header-brand" href="{{ route('dashboard') }}">
+                    <img src="{{ asset('grupo-perdomo-gp.png') }}" alt="" width="80" height="42">
+                    <span>Grupo Perdomo</span>
+                </a>
 
-            <!-- Page Content -->
-            <main>
+                <div class="panel-tools">
+                    <div class="panel-search">
+                        <x-panel-icon name="search" />
+                        <input type="search" aria-label="Buscar en el sistema"
+                            placeholder="Buscar en el sistema (órdenes, compras, inventario, etc.)" disabled>
+                    </div>
+
+                    <button class="panel-control panel-notifications" type="button" aria-label="Notificaciones" disabled>
+                        <x-panel-icon name="bell" />
+                    </button>
+
+                    <details class="panel-account"
+                        @click.outside="$el.open = false"
+                        @keydown.escape="if ($el.open) { $el.open = false; $el.querySelector('summary').focus() }">
+                        <summary class="panel-control panel-account-toggle" aria-label="Opciones de la cuenta de {{ $panelUser->name }}">
+                            <span class="panel-avatar" aria-hidden="true">{{ $initials }}</span>
+                            <span class="panel-account-name">{{ $panelUser->name }}</span>
+                            <x-panel-icon name="chevron" />
+                        </summary>
+
+                        <div class="panel-account-menu">
+                            <a href="{{ route('profile.edit') }}">Mi perfil</a>
+                            <form method="POST" action="{{ route('logout') }}">
+                                @csrf
+                                <button type="submit">Cerrar sesión</button>
+                            </form>
+                        </div>
+                    </details>
+                </div>
+            </header>
+
+            <main class="panel-main" id="panel-main" tabindex="-1">
                 {{ $slot }}
             </main>
         </div>
