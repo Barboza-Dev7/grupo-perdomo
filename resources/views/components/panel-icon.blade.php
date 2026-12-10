@@ -48,5 +48,14 @@
         @case('menu')
             <path d="M4 6h16M4 12h16M4 18h16"/>
             @break
+        @case('user')
+            <circle cx="12" cy="7" r="4"/><path d="M4 22v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2"/>
+            @break
+        @case('close')
+            <path d="m6 6 12 12M18 6 6 18"/>
+            @break
+        @case('plus')
+            <path d="M12 5v14M5 12h14"/>
+            @break
     @endswitch
 </svg>

@@ -1,14 +1,16 @@
 <?php
 
 use App\Http\Controllers\ProfileController;
+use App\Http\Responses\PanelPage;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return view('welcome');
 });
 
-Route::get('/dashboard', function () {
-    return view('dashboard');
+Route::get('/dashboard', function (Request $request) {
+    return PanelPage::render($request, 'dashboard', 'dashboard-content');
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {

@@ -18,15 +18,23 @@
             $initials = str($panelUser->name)->squish()->explode(' ')->take(2)
                 ->map(fn ($word) => str($word)->substr(0, 1)->upper())->implode('');
             $role = $panelUser->getRoleNames()->first();
+            $panelTabs = [
+                'home' => ['label' => 'Panel general', 'title' => 'Panel general', 'url' => route('dashboard')],
+                'profile' => ['label' => 'Mi perfil', 'title' => 'Mi perfil', 'url' => route('profile.edit')],
+            ];
+            $activeTab = request()->routeIs('profile.edit') ? 'profile' : 'home';
         @endphp
 
         <a class="panel-skip-link" href="#panel-main">Saltar al contenido</a>
 
-        <div class="panel-shell" x-data="{ navigationOpen: false }">
+        <div class="panel-shell" x-data="panelTabs" data-panel-tabs="{{ json_encode($panelTabs) }}"
+            data-panel-active="{{ $activeTab }}" data-panel-login="{{ route('login') }}"
+            data-panel-storage="{{ hash_hmac('sha256', session()->getId(), config('app.key')) }}"
+            @click="follow($event)" @popstate.window="restoreFromHistory()" hx-history="false">
             @include('layouts.navigation')
 
             <header class="panel-header">
-                <a class="panel-header-brand" href="{{ route('dashboard') }}">
+                <a class="panel-header-brand" href="{{ route('dashboard') }}" data-panel-open="home">
                     <img src="{{ asset('grupo-perdomo-gp.png') }}" alt="" width="80" height="42">
                     <span>Grupo Perdomo</span>
                 </a>
@@ -52,7 +60,7 @@
                         </summary>
 
                         <div class="panel-account-menu">
-                            <a href="{{ route('profile.edit') }}">Mi perfil</a>
+                            <a href="{{ route('profile.edit') }}" data-panel-open="profile">Mi perfil</a>
                             <form method="POST" action="{{ route('logout') }}">
                                 @csrf
                                 <button type="submit">Cerrar sesión</button>
@@ -62,8 +70,13 @@
                 </div>
             </header>
 
-            <main class="panel-main" id="panel-main" tabindex="-1">
-                {{ $slot }}
+            @include('layouts.panel-tabs')
+
+            <main class="panel-main" id="panel-main" tabindex="-1" x-ref="workspace">
+                <section class="panel-tab-page" id="panel-page-{{ $activeTab }}" data-panel-page="{{ $activeTab }}"
+                    :role="'tabpanel'" :aria-labelledby="'panel-tab-{{ $activeTab }}'" tabindex="0">
+                    {{ $slot }}
+                </section>
             </main>
         </div>
     </body>

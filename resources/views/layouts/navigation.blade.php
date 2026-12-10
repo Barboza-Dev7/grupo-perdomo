@@ -26,7 +26,8 @@
     <nav class="panel-navigation" id="panel-navigation" aria-label="Secciones del panel">
         <ul>
             <li>
-                <a class="panel-nav-item" href="{{ route('dashboard') }}" aria-label="Inicio" title="Inicio"
+                <a class="panel-nav-item" href="{{ route('dashboard') }}" data-panel-open="home"
+                    :aria-current="active === 'home' ? 'page' : null" aria-label="Inicio" title="Inicio"
                     @if (request()->routeIs('dashboard')) aria-current="page" @endif>
                     <x-panel-icon name="home" />
                     <span class="panel-nav-label">Inicio</span>
@@ -44,7 +45,7 @@
     </nav>
 
     <div class="panel-sidebar-footer">
-        <a class="panel-avatar" href="{{ route('profile.edit') }}" aria-label="Mi perfil" title="Mi perfil">{{ $initials }}</a>
+        <a class="panel-avatar" href="{{ route('profile.edit') }}" data-panel-open="profile" aria-label="Mi perfil" title="Mi perfil">{{ $initials }}</a>
         <div class="panel-sidebar-user">
             <strong>{{ $panelUser->name }}</strong>
             @if ($role)
