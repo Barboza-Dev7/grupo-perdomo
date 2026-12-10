@@ -57,5 +57,48 @@
         @case('plus')
             <path d="M12 5v14M5 12h14"/>
             @break
+        @case('building')
+            <path d="M3 21h18M6 21V4h9v17m0-12h4v12m-9-7v7"/>
+            @break
+        @case('tag')
+            <path d="M3 3h8l10 10-8 8L3 11V3Z"/><circle cx="7.5" cy="7.5" r="1"/>
+            @break
+        @case('pin')
+            <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>
+            @break
+        @case('layers')
+            <path d="m2 8 10-5 10 5-10 5-10-5Zm0 5 10 5 10-5M2 18l10 5 10-5"/>
+            @break
+        @case('briefcase')
+            <rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V4h8v3M3 13h18m-11 0v2h4v-2"/>
+            @break
+        @case('hierarchy')
+            <circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/>
+            <path d="M12 8v5m-7 3.5V13h14v3.5"/>
+            @break
+        @case('building-add')
+            <path d="M3 21h12M6 21V4h9v17m-9-7h4v7m8-7h6m-3-3v6"/>
+            @break
+        @case('filter')
+            <path d="M3 4h18l-7 8v7l-4 2v-9l-7-8Z"/>
+            @break
+        @case('eye')
+            <path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/>
+            @break
+        @case('pencil')
+            <path d="m3 21 4.5-1 12-12a2.8 2.8 0 0 0-4-4l-12 12-1 5Zm10.5-15 4 4"/>
+            @break
+        @case('more')
+            <circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>
+            @break
+        @case('sort')
+            <path d="m8 9 4-4 4 4m-8 6 4 4 4-4"/>
+            @break
+        @case('download')
+            <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>
+            @break
+        @case('info')
+            <circle cx="12" cy="12" r="10"/><path d="M12 11v6m0-10h.01"/>
+            @break
     @endswitch
 </svg>

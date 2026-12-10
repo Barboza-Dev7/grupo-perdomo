@@ -12,6 +12,10 @@
                     @keydown.delete.prevent="closeTab(id)">
                     <template x-if="id === 'home'"><x-panel-icon name="home" /></template>
                     <template x-if="id === 'profile'"><x-panel-icon name="user" /></template>
+                    <template x-if="id === 'organizacion'"><x-panel-icon name="organization" /></template>
+                    <template x-if="id === 'empresas'"><x-panel-icon name="building" /></template>
+                    <template x-if="id === 'marcas'"><x-panel-icon name="tag" /></template>
+                    <template x-if="id === 'sedes'"><x-panel-icon name="pin" /></template>
                     <span x-text="routes[id].label"></span>
                 </button>
                 <template x-if="id !== 'home'">
@@ -31,6 +35,7 @@
         </summary>
         <ul>
             @foreach ($panelTabs as $id => $tab)
+                @continue(! ($tab['showInMenu'] ?? true))
                 <li><a href="{{ $tab['url'] }}" data-panel-open="{{ $id }}">{{ $tab['label'] }}</a></li>
             @endforeach
         </ul>

@@ -148,8 +148,10 @@ export default function panelTabs() {
             }
 
             const page = pages.get(id);
-            const fields = page?.querySelectorAll('form[data-panel-draft] input:not([type=hidden]), form[data-panel-draft] textarea');
-            const unsaved = fields && Array.from(fields).some((field) => field.value !== field.defaultValue);
+            const fields = page?.querySelectorAll('form[data-panel-draft] input:not([type=hidden]), form[data-panel-draft] textarea, form[data-panel-draft] select');
+            const unsaved = fields && Array.from(fields).some((field) => field instanceof HTMLSelectElement
+                ? Array.from(field.options).some((option) => option.selected !== option.defaultSelected)
+                : field.value !== field.defaultValue);
 
             if (unsaved && !window.confirm('Esta pestaña tiene cambios sin guardar. ¿Quieres cerrarla?')) {
                 return;

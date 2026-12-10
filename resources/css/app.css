@@ -1,3 +1,5 @@
+@import "../../Modules/Organizacion/resources/assets/css/organizacion.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;

@@ -35,10 +35,19 @@
             </li>
             @foreach ($panelModules as $icon => $label)
                 <li>
-                    <button class="panel-nav-item" type="button" aria-label="{{ $label }}" title="{{ $label }}" disabled>
-                        <x-panel-icon :name="$icon" />
-                        <span class="panel-nav-label">{{ $label }}</span>
-                    </button>
+                    @if ($icon === 'organization' && isset($panelTabs['organizacion']))
+                        <a class="panel-nav-item" href="{{ $panelTabs['organizacion']['url'] }}" data-panel-open="organizacion"
+                            :aria-current="['organizacion', 'empresas', 'marcas', 'sedes'].includes(active) ? 'page' : null" aria-label="{{ $label }}" title="{{ $label }}"
+                            @if (request()->routeIs('organizacion.*')) aria-current="page" @endif>
+                            <x-panel-icon :name="$icon" />
+                            <span class="panel-nav-label">{{ $label }}</span>
+                        </a>
+                    @else
+                        <button class="panel-nav-item" type="button" aria-label="{{ $label }}" title="{{ $label }}" disabled>
+                            <x-panel-icon :name="$icon" />
+                            <span class="panel-nav-label">{{ $label }}</span>
+                        </button>
+                    @endif
                 </li>
             @endforeach
         </ul>

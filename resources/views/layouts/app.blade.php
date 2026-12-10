@@ -22,7 +22,40 @@
                 'home' => ['label' => 'Panel general', 'title' => 'Panel general', 'url' => route('dashboard')],
                 'profile' => ['label' => 'Mi perfil', 'title' => 'Mi perfil', 'url' => route('profile.edit')],
             ];
-            $activeTab = request()->routeIs('profile.edit') ? 'profile' : 'home';
+            $activeTab = match (true) {
+                request()->routeIs('profile.edit') => 'profile',
+                request()->routeIs('organizacion.index') => 'organizacion',
+                request()->routeIs('organizacion.empresas.*') => 'empresas',
+                request()->routeIs('organizacion.marcas.*') => 'marcas',
+                request()->routeIs('organizacion.sedes.*') => 'sedes',
+                default => 'home',
+            };
+
+            if (\Illuminate\Support\Facades\Route::has('organizacion.index')) {
+                $panelTabs['organizacion'] = [
+                    'label' => 'Organización',
+                    'title' => 'Organización',
+                    'url' => route('organizacion.index'),
+                ];
+                $panelTabs['empresas'] = [
+                    'label' => 'Empresas',
+                    'title' => $activeTab === 'empresas' ? (string) ($title ?? 'Empresas') : 'Empresas',
+                    'url' => $activeTab === 'empresas' ? request()->fullUrl() : route('organizacion.empresas.index'),
+                    'showInMenu' => false,
+                ];
+                $panelTabs['marcas'] = [
+                    'label' => 'Marcas',
+                    'title' => $activeTab === 'marcas' ? (string) ($title ?? 'Marcas') : 'Marcas',
+                    'url' => $activeTab === 'marcas' ? request()->fullUrl() : route('organizacion.marcas.index'),
+                    'showInMenu' => false,
+                ];
+                $panelTabs['sedes'] = [
+                    'label' => 'Sedes',
+                    'title' => $activeTab === 'sedes' ? (string) ($title ?? 'Sedes') : 'Sedes',
+                    'url' => $activeTab === 'sedes' ? request()->fullUrl() : route('organizacion.sedes.index'),
+                    'showInMenu' => false,
+                ];
+            }
         @endphp
 
         <a class="panel-skip-link" href="#panel-main">Saltar al contenido</a>
