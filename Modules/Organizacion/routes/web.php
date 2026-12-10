@@ -3,9 +3,17 @@
 use App\Http\Responses\PanelPage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Modules\Organizacion\Http\Controllers\AreaController;
+use Modules\Organizacion\Http\Controllers\AsignacionController;
+use Modules\Organizacion\Http\Controllers\CargoController;
+use Modules\Organizacion\Http\Controllers\DepartamentoController;
+use Modules\Organizacion\Http\Controllers\EmpleadoController;
 use Modules\Organizacion\Http\Controllers\EmpresaController;
 use Modules\Organizacion\Http\Controllers\MarcaController;
+use Modules\Organizacion\Http\Controllers\OrganigramaController;
+use Modules\Organizacion\Http\Controllers\SedeConfiguracionController;
 use Modules\Organizacion\Http\Controllers\SedeController;
+use Modules\Organizacion\Models\Empleado;
 use Modules\Organizacion\Models\Empresa;
 use Modules\Organizacion\Models\Marca;
 use Modules\Organizacion\Models\Sede;
@@ -13,6 +21,7 @@ use Modules\Organizacion\Models\Sede;
 Route::prefix('organizacion')->name('organizacion.')->middleware(['web', 'auth', 'verified'])->group(function (): void {
     Route::get('/', function (Request $request) {
         return PanelPage::render($request, 'organizacion::index', 'organizacion::content', [
+            'empleadosTotal' => Empleado::query()->count(),
             'empresasTotal' => Empresa::query()->count(),
             'marcasTotal' => Marca::query()->count(),
             'sedesTotal' => Sede::query()->count(),
@@ -30,7 +39,42 @@ Route::prefix('organizacion')->name('organizacion.')->middleware(['web', 'auth',
         ->parameters(['marcas' => 'marca'])
         ->only(['index', 'create', 'store', 'edit', 'update']);
 
+    Route::get('sedes/{sede}/configuracion', [SedeConfiguracionController::class, 'show'])->name('sedes.configuracion');
+    Route::patch('sedes/{sede}/configuracion', [SedeConfiguracionController::class, 'update'])->name('sedes.configuracion.update');
+
+    Route::get('sedes/{sede}/foto', [SedeController::class, 'foto'])
+        ->name('sedes.foto');
+
     Route::resource('sedes', SedeController::class)
         ->parameters(['sedes' => 'sede'])
+        ->only(['index', 'create', 'store', 'show', 'edit', 'update']);
+
+    Route::resource('areas', AreaController::class)
+        ->parameters(['areas' => 'area'])
         ->only(['index', 'create', 'store', 'edit', 'update']);
+
+    Route::resource('areas.departamentos', DepartamentoController::class)
+        ->parameters(['areas' => 'area', 'departamentos' => 'departamento'])
+        ->scoped(['departamento' => 'id'])
+        ->only(['create', 'store', 'edit', 'update']);
+
+    Route::resource('cargos', CargoController::class)
+        ->parameters(['cargos' => 'cargo'])
+        ->only(['index', 'create', 'store', 'edit', 'update']);
+
+    Route::get('empleados/{empleado}/foto', [EmpleadoController::class, 'foto'])->name('empleados.foto');
+
+    Route::resource('empleados', EmpleadoController::class)
+        ->parameters(['empleados' => 'empleado'])
+        ->only(['index', 'create', 'store', 'edit', 'update']);
+
+    Route::get('empleados/{empleado}', [AsignacionController::class, 'perfil'])->name('empleados.show');
+    Route::get('asignaciones', [AsignacionController::class, 'index'])->name('asignaciones.index');
+    Route::get('organigrama', [OrganigramaController::class, 'index'])->name('organigrama.index');
+    Route::get('empleados/{empleado}/asignaciones', [AsignacionController::class, 'historial'])->name('empleados.asignaciones.index');
+
+    Route::resource('empleados.asignaciones', AsignacionController::class)
+        ->parameters(['empleados' => 'empleado', 'asignaciones' => 'asignacion'])
+        ->scoped(['asignacion' => 'id'])
+        ->only(['create', 'store', 'edit', 'update']);
 });

@@ -5,7 +5,7 @@ namespace Modules\Organizacion\Http\Requests;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Modules\Organizacion\Models\Marca;
-use Modules\Organizacion\Support\LogoStorage;
+use Modules\Organizacion\Support\ImageStorage;
 
 class MarcaRequest extends FormRequest
 {
@@ -32,7 +32,7 @@ class MarcaRequest extends FormRequest
         return [
             'nombre' => ['bail', 'required', 'string', 'max:100', $this->uniqueName(...)],
             'descripcion' => ['nullable', 'string'],
-            'logo' => LogoStorage::RULES,
+            'logo' => ImageStorage::RULES,
             'activo' => ['required', 'boolean'],
         ];
     }
@@ -46,7 +46,7 @@ class MarcaRequest extends FormRequest
             'descripcion.string' => 'La descripción debe ser texto.',
             'activo.required' => 'Selecciona el estado de la marca.',
             'activo.boolean' => 'Selecciona un estado válido.',
-            ...LogoStorage::MESSAGES,
+            ...ImageStorage::MESSAGES,
         ];
     }
 

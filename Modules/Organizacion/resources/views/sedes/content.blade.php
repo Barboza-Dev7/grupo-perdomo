@@ -76,15 +76,17 @@
                                 </span>
                             </td>
                             <td>
-                                @can('update', $sede)
-                                    <div class="companies-row-actions">
+                                <div class="companies-row-actions">
+                                    <a class="companies-control" href="{{ route('organizacion.sedes.show', $sede) }}"
+                                        aria-label="Ver {{ $sede->nombre }}">
+                                        <x-panel-icon name="eye" /> Ver
+                                    </a>
+                                    @can('update', $sede)
                                         <a class="companies-control" href="{{ route('organizacion.sedes.edit', $sede) }}">
                                             <x-panel-icon name="pencil" /> Editar
                                         </a>
-                                    </div>
-                                @else
-                                    —
-                                @endcan
+                                    @endcan
+                                </div>
                             </td>
                         </tr>
                     @empty

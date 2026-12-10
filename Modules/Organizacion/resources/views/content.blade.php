@@ -3,7 +3,7 @@
         ['building', 'Empresas', $empresasTotal],
         ['tag', 'Marcas', $marcasTotal],
         ['pin', 'Sedes', $sedesTotal],
-        ['organization', 'Empleados', 48],
+        ['organization', 'Empleados', $empleadosTotal],
     ];
 
     $sections = [
@@ -13,8 +13,8 @@
         ['layers', 'Áreas y departamentos', 'Divisiones empresariales'],
         ['briefcase', 'Cargos', 'Puestos de trabajo'],
         ['organization', 'Empleados', 'Personal del grupo'],
-        ['hierarchy', 'Asignaciones', 'Sedes, cargos y responsables'],
-        ['hierarchy', 'Organigrama', 'Jerarquía empresarial'],
+        ['hierarchy', 'Asignaciones', 'Sedes, cargos y responsables', 'asignaciones'],
+        ['hierarchy', 'Organigrama', 'Jerarquía empresarial', 'organigrama'],
     ];
 @endphp
 
@@ -28,8 +28,9 @@
 
     <h2>Estructura empresarial</h2>
     <ul class="organization-sections">
-        @foreach ($sections as [$icon, $label, $description])
-            @php($tab = ['building' => 'empresas', 'tag' => 'marcas', 'pin' => 'sedes'][$icon] ?? null)
+        @foreach ($sections as $section)
+            @php([$icon, $label, $description] = $section)
+            @php($tab = $section[3] ?? ['building' => 'empresas', 'tag' => 'marcas', 'pin' => 'sedes', 'layers' => 'areas', 'briefcase' => 'cargos', 'organization' => 'empleados'][$icon] ?? null)
             <li>
                 @if ($tab !== null)
                     <a class="organization-section" href="{{ route('organizacion.'.$tab.'.index') }}" data-panel-open="{{ $tab }}">

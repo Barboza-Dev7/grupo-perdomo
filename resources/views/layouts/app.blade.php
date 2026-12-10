@@ -28,6 +28,11 @@
                 request()->routeIs('organizacion.empresas.*') => 'empresas',
                 request()->routeIs('organizacion.marcas.*') => 'marcas',
                 request()->routeIs('organizacion.sedes.*') => 'sedes',
+                request()->routeIs('organizacion.areas.*') => 'areas',
+                request()->routeIs('organizacion.cargos.*') => 'cargos',
+                request()->routeIs('organizacion.asignaciones.index') => 'asignaciones',
+                request()->routeIs('organizacion.organigrama.index') => 'organigrama',
+                request()->routeIs('organizacion.empleados.*') => 'empleados',
                 default => 'home',
             };
 
@@ -53,6 +58,36 @@
                     'label' => 'Sedes',
                     'title' => $activeTab === 'sedes' ? (string) ($title ?? 'Sedes') : 'Sedes',
                     'url' => $activeTab === 'sedes' ? request()->fullUrl() : route('organizacion.sedes.index'),
+                    'showInMenu' => false,
+                ];
+                $panelTabs['areas'] = [
+                    'label' => 'Áreas y departamentos',
+                    'title' => $activeTab === 'areas' ? (string) ($title ?? 'Áreas y departamentos') : 'Áreas y departamentos',
+                    'url' => $activeTab === 'areas' ? request()->fullUrl() : route('organizacion.areas.index'),
+                    'showInMenu' => false,
+                ];
+                $panelTabs['cargos'] = [
+                    'label' => 'Cargos',
+                    'title' => $activeTab === 'cargos' ? (string) ($title ?? 'Cargos') : 'Cargos',
+                    'url' => $activeTab === 'cargos' ? request()->fullUrl() : route('organizacion.cargos.index'),
+                    'showInMenu' => false,
+                ];
+                $panelTabs['empleados'] = [
+                    'label' => 'Empleados',
+                    'title' => $activeTab === 'empleados' ? (string) ($title ?? 'Empleados') : 'Empleados',
+                    'url' => $activeTab === 'empleados' ? request()->fullUrl() : route('organizacion.empleados.index'),
+                    'showInMenu' => false,
+                ];
+                $panelTabs['asignaciones'] = [
+                    'label' => 'Asignaciones',
+                    'title' => 'Asignaciones laborales',
+                    'url' => $activeTab === 'asignaciones' ? request()->fullUrl() : route('organizacion.asignaciones.index'),
+                    'showInMenu' => false,
+                ];
+                $panelTabs['organigrama'] = [
+                    'label' => 'Organigrama',
+                    'title' => 'Organigrama',
+                    'url' => route('organizacion.organigrama.index'),
                     'showInMenu' => false,
                 ];
             }

@@ -4,17 +4,24 @@ namespace Modules\Organizacion\Http\Controllers;
 
 use App\Http\Responses\PanelPage;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Modules\Organizacion\Http\Requests\SedeRequest;
+use Modules\Organizacion\Models\Asignacion;
 use Modules\Organizacion\Models\Empresa;
 use Modules\Organizacion\Models\Sede;
+use Modules\Organizacion\Support\ImageStorage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SedeController
 {
+    public function __construct(private readonly ImageStorage $imagenes) {}
+
     public function index(Request $request): Response
     {
         $buscar = $request->query('buscar');
@@ -61,9 +68,16 @@ class SedeController
 
     public function store(SedeRequest $request): RedirectResponse
     {
-        Sede::create($request->validated());
+        $this->imagenes->save(new Sede, $request->validated(), 'organizacion/sedes', 'foto');
 
         return to_route('organizacion.sedes.index')->with('sede_status', 'Sede creada correctamente.');
+    }
+
+    public function show(Request $request, Sede $sede): Response
+    {
+        $sede->loadMissing('empresa:id,razon_social');
+
+        return PanelPage::render($request, 'organizacion::sedes.show', 'organizacion::sedes.detail', compact('sede'));
     }
 
     public function edit(Sede $sede): View
@@ -75,9 +89,30 @@ class SedeController
 
     public function update(SedeRequest $request, Sede $sede): RedirectResponse
     {
-        $sede->update($request->validated());
+        $datos = $request->validated();
+        $mensaje = 'Esta sede tiene asignaciones registradas. Para un traslado, registra la sede en la empresa de destino y conserva el historial en la sede actual.';
+
+        if ((int) $datos['empresa_id'] !== (int) $sede->empresa_id
+            && Asignacion::query()->where('sede_id', $sede->id)->exists()) {
+            throw ValidationException::withMessages(['empresa_id' => $mensaje]);
+        }
+
+        try {
+            $this->imagenes->save($sede, $datos, 'organizacion/sedes', 'foto');
+        } catch (QueryException $exception) {
+            if (! str_contains($exception->getMessage(), 'asignaciones_sede_empresa_foreign')) {
+                throw $exception;
+            }
+
+            throw ValidationException::withMessages(['empresa_id' => $mensaje]);
+        }
 
         return to_route('organizacion.sedes.index')->with('sede_status', 'Sede actualizada correctamente.');
+    }
+
+    public function foto(Sede $sede): StreamedResponse
+    {
+        return $this->imagenes->response($sede->foto);
     }
 
     private function form(Sede $sede): View

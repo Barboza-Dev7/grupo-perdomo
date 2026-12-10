@@ -96,3 +96,36 @@ test('un usuario sin rol admin puede consultar pero no modificar sedes', functio
     $this->post(route('organizacion.sedes.store'), $datos)->assertForbidden();
     $this->patch(route('organizacion.sedes.update', $sede), $datos)->assertForbidden();
 });
+
+test('la ficha individual muestra los datos de la sede y deja Personal inactivo', function (): void {
+    $empresa = Empresa::create(['razon_social' => 'Empresa de la sede', 'nit' => '1900000001']);
+    $sede = $empresa->sedes()->create([
+        'nombre' => 'Sede individual',
+        'departamento' => 'Magdalena',
+        'ciudad' => 'Santa Marta',
+        'direccion' => 'Calle principal 24',
+        'activo' => false,
+    ]);
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('organizacion.sedes.index'))
+        ->assertOk()
+        ->assertSee(route('organizacion.sedes.show', $sede));
+
+    $this->get(route('organizacion.sedes.show', $sede))
+        ->assertOk()
+        ->assertSee('Información general')
+        ->assertSee('Empresa de la sede')
+        ->assertSee('Calle principal 24')
+        ->assertSee('Sede inactiva')
+        ->assertSee($sede->created_at->format('d/m/Y'))
+        ->assertSee('Sin registrar')
+        ->assertSee(route('organizacion.sedes.configuracion', $sede))
+        ->assertSee('<button type="button" disabled>Personal</button>', false);
+
+    $this->get(route('organizacion.sedes.show', $sede), ['HX-Request' => 'true'])
+        ->assertOk()
+        ->assertHeader('X-Panel-Fragment', 'true')
+        ->assertSee('Sede individual')
+        ->assertDontSee('class="panel-shell"', false);
+});

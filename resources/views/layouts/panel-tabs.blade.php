@@ -16,6 +16,11 @@
                     <template x-if="id === 'empresas'"><x-panel-icon name="building" /></template>
                     <template x-if="id === 'marcas'"><x-panel-icon name="tag" /></template>
                     <template x-if="id === 'sedes'"><x-panel-icon name="pin" /></template>
+                    <template x-if="id === 'areas'"><x-panel-icon name="layers" /></template>
+                    <template x-if="id === 'cargos'"><x-panel-icon name="briefcase" /></template>
+                    <template x-if="id === 'empleados'"><x-panel-icon name="organization" /></template>
+                    <template x-if="id === 'asignaciones'"><x-panel-icon name="hierarchy" /></template>
+                    <template x-if="id === 'organigrama'"><x-panel-icon name="hierarchy" /></template>
                     <span x-text="routes[id].label"></span>
                 </button>
                 <template x-if="id !== 'home'">

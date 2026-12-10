@@ -14,12 +14,12 @@ use Illuminate\View\View;
 use Modules\Organizacion\Http\Requests\EmpresaRequest;
 use Modules\Organizacion\Models\Empresa;
 use Modules\Organizacion\Models\Sede;
-use Modules\Organizacion\Support\LogoStorage;
+use Modules\Organizacion\Support\ImageStorage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class EmpresaController
 {
-    public function __construct(private readonly LogoStorage $logos) {}
+    public function __construct(private readonly ImageStorage $logos) {}
 
     public function index(Request $request): Response
     {

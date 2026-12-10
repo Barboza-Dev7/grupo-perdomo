@@ -9,7 +9,7 @@ use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
-final class LogoStorage
+final class ImageStorage
 {
     public const RULES = ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:max_width=4096,max_height=4096'];
 
@@ -21,10 +21,10 @@ final class LogoStorage
         'logo.uploaded' => 'No se pudo cargar el logotipo. Verifica el tamaño del archivo.',
     ];
 
-    public function save(Model $record, array $data, string $directory): void
+    public function save(Model $record, array $data, string $directory, string $field = 'logo'): void
     {
-        $upload = $data['logo'] ?? null;
-        unset($data['logo']);
+        $upload = $data[$field] ?? null;
+        unset($data[$field]);
 
         if (! $upload instanceof UploadedFile) {
             $record->fill($data)->save();
@@ -35,15 +35,15 @@ final class LogoStorage
         $path = $upload->store($directory, 'local');
 
         if ($path === false) {
-            throw ValidationException::withMessages(['logo' => 'No se pudo guardar el logotipo. Inténtalo de nuevo.']);
+            throw ValidationException::withMessages([$field => 'No se pudo guardar la imagen. Inténtalo de nuevo.']);
         }
 
         try {
-            $previous = $record->getConnection()->transaction(function () use ($record, $data, $path): ?string {
+            $previous = $record->getConnection()->transaction(function () use ($record, $data, $path, $field): ?string {
                 $target = $record->exists ? $record->newQuery()->lockForUpdate()->findOrFail($record->getKey()) : $record;
-                $previous = $target->getAttribute('logo');
+                $previous = $target->getAttribute($field);
 
-                $target->fill([...$data, 'logo' => $path])->save();
+                $target->fill([...$data, $field => $path])->save();
 
                 return $previous;
             });
