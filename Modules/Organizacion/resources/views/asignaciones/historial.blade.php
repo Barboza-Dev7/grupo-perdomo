@@ -21,14 +21,18 @@
         @forelse ($asignaciones as $asignacion)
             @php
                 $puesto = $asignacion->puesto;
+                $estructura = $asignacion->estructuraCargoHistorica();
                 $vigente = $empleado->activo && $asignacion->vigenteEn($hoy);
                 $supervision = $vigente ? $resolver->resolver($puesto, $empleado->id) : null;
             @endphp
             <article class="assignment-history-item">
                 <div>
                     <h3><a class="employee-profile-link" href="{{ route('organizacion.puestos.show', $puesto) }}">{{ $puesto->nombre }}</a></h3>
-                    <p>{{ $puesto->cargo->nombre }} · {{ $puesto->etiquetaCobertura() }} · {{ $puesto->sede?->nombre ?? 'Corporativo' }}</p>
-                    <p>{{ $puesto->cargo->area->nombre }}@if ($puesto->cargo->departamento) · {{ $puesto->cargo->departamento->nombre }}@endif</p>
+                    <p>{{ $estructura['cargo'] }} · {{ $puesto->etiquetaCobertura() }} · {{ $puesto->sede?->nombre ?? 'Corporativo' }}</p>
+                    <p>{{ $estructura['area'] }}@if ($estructura['departamento']) · {{ $estructura['departamento'] }}@endif</p>
+                    @if ($estructura['origen'] !== 'al_asignar')
+                        <p class="companies-field-help">Estructura tomada del catálogo disponible al incorporar el historial.</p>
+                    @endif
                     @if ($vigente)
                         <p>Puesto superior · {{ $supervision['superior']?->nombre ?? 'Sin superior' }}</p>
                         <p>Supervisor efectivo · {{ $supervision['empleado']?->nombreCompleto() ?? 'Sin supervisor disponible' }}{{ $supervision['provisional'] ? ' (provisional)' : '' }}</p>
@@ -45,7 +49,10 @@
                         @endif
                     @endcan
                     @can('create', \Modules\Organizacion\Models\Asignacion::class)
-                        @if ($vigente)
+                        @if ($estructura['origen'] !== 'al_asignar')
+                        <p class="companies-field-help">Estructura tomada del catálogo disponible al incorporar el historial.</p>
+                    @endif
+                    @if ($vigente)
                             @php($trasladar = route('organizacion.empleados.asignaciones.create', ['empleado' => $empleado, 'traslado' => $asignacion->id]))
                             <a class="companies-control" href="{{ $trasladar }}" hx-get="{{ $trasladar }}" hx-target="#asignacion-panel" hx-select="dialog.assignment-drawer">Trasladar o ascender</a>
                         @endif

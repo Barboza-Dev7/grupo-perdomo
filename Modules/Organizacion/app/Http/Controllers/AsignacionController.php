@@ -31,7 +31,7 @@ class AsignacionController
         $estado = in_array($estado, ['asignados', 'sin-asignacion', 'multiples'], true) ? $estado : '';
         $filtros = $consulta->leer($request);
         $opciones = $consulta->opciones(incluirPuestos: true);
-        $vigentes = fn ($query) => $query->vigentes($hoy);
+        $vigentes = fn ($query) => $query->vigentesConEmpleadoActivo($hoy);
         $filtradas = fn ($query) => $vigentes($query)->whereHas('puesto', fn ($puesto) => $consulta->aplicar($puesto, $filtros));
 
         $empleadosTotal = Empleado::query()->count();

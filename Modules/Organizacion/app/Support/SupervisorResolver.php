@@ -16,7 +16,7 @@ final class SupervisorResolver
             ->with([
                 'empresa', 'sede', 'empresasCobertura', 'sedesCobertura',
                 'cargo.area', 'cargo.departamento',
-                'asignaciones' => fn ($query) => $query->vigentes($fecha)->with('empleado')->orderBy('id'),
+                'asignaciones' => fn ($query) => $query->vigentesConEmpleadoActivo($fecha)->with('empleado')->orderBy('id'),
             ])->orderBy('id')->get()->keyBy('id');
 
         return $this;

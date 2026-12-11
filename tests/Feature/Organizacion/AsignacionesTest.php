@@ -158,6 +158,42 @@ test('se conservan las fechas futuras y la baja libera las plazas sin tocar la e
         ->and($this->puesto->asignaciones()->count())->toBe(2);
 });
 
+test('conserva el cargo y el área históricos tras mover el cargo y dar de baja al empleado', function (): void {
+    $ayer = FechaOperativa::hoy()->subDay()->toDateString();
+    $asignacion = $this->ana->asignaciones()->create([...$this->datos, 'fecha_inicio' => $ayer]);
+    $nuevaArea = Area::create(['nombre' => 'Compras']);
+    $this->actingAs($this->admin)->patch(route('organizacion.cargos.update', $this->cargo), [
+        'area_id' => $nuevaArea->id, 'nombre' => 'Analista de compras', 'activo' => '1',
+    ])->assertSessionHasNoErrors();
+    $this->patch(route('organizacion.empleados.update', $this->ana), [
+        ...$this->datosEmpleado, 'activo' => '0', 'fecha_salida' => FechaOperativa::hoy()->toDateString(),
+    ])->assertSessionHasNoErrors();
+    expect($this->ana->asignaciones()->vigentes($ayer)->sole()->id)->toBe($asignacion->id)
+        ->and($this->ana->asignaciones()->vigentesConEmpleadoActivo($ayer)->exists())->toBeFalse()
+        ->and($this->ana->asignaciones()->vigentes(FechaOperativa::hoy()->toDateString())->exists())->toBeFalse()
+        ->and($asignacion->refresh()->estructuraCargoHistorica())->toMatchArray(['cargo' => 'Mecánico', 'area' => 'Posventa']);
+    $this->get(route('organizacion.empleados.asignaciones.index', $this->ana))->assertOk()->assertSee('Posventa')->assertDontSee('Analista de compras');
+});
+
+test('un puesto sin base necesita al menos una empresa activa de su cobertura para nuevas asignaciones', function (): void {
+    $segunda = Empresa::create(['razon_social' => 'Segunda empresa', 'nit' => '1900000002']);
+    $externa = Empresa::create(['razon_social' => 'Empresa fuera del alcance', 'nit' => '1900000003']);
+    $regional = Puesto::create(['nombre' => 'Regional', 'cargo_id' => $this->cargo->id, 'cobertura' => 'empresas']);
+    $regional->empresasCobertura()->attach([$this->empresa->id, $segunda->id]);
+    $grupo = Puesto::create(['nombre' => 'Grupo', 'cargo_id' => $this->cargo->id, 'cobertura' => 'grupo']);
+    $this->empresa->update(['activa' => false]);
+    $segunda->update(['activa' => false]);
+
+    $ruta = route('organizacion.empleados.asignaciones.store', $this->ana);
+    $this->actingAs($this->admin)->post($ruta, [...$this->datos, 'puesto_id' => $regional->id])->assertSessionHasErrors('puesto_id');
+    expect(Puesto::query()->habilitados()->whereKey($grupo->id)->exists())->toBeTrue();
+    $externa->update(['activa' => false]);
+    $this->post($ruta, [...$this->datos, 'puesto_id' => $grupo->id])->assertSessionHasErrors('puesto_id');
+
+    $segunda->update(['activa' => true]);
+    $this->post($ruta, [...$this->datos, 'puesto_id' => $regional->id])->assertSessionHasNoErrors();
+});
+
 test('un lector consulta asignaciones y el enlace de edición respeta el empleado de la ruta', function (): void {
     $ocupacion = $this->ana->asignaciones()->create($this->datos);
     $this->actingAs($this->admin)->get(route('organizacion.empleados.asignaciones.edit', [$this->luis, $ocupacion]))->assertNotFound();

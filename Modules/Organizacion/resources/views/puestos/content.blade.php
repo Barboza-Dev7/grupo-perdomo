@@ -32,7 +32,7 @@
                 @include('organizacion::puestos.filtros')
                 <select class="companies-control" name="estado" aria-label="Estado de ocupación">
                     <option value="">Ocupación</option>
-                    @foreach (['ocupado' => 'Ocupado', 'vacante' => 'Vacante', 'inactivo' => 'Inactivo'] as $valor => $nombre)
+                    @foreach (['activo' => 'Activo', 'ocupado' => 'Ocupado', 'vacante' => 'Vacante', 'inactivo' => 'Inactivo'] as $valor => $nombre)
                         <option value="{{ $valor }}" @selected($estado === $valor)>{{ $nombre }}</option>
                     @endforeach
                 </select>

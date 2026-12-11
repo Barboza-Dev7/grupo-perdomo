@@ -3,7 +3,12 @@
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Modules\Organizacion\Models\Area;
+use Modules\Organizacion\Models\Cargo;
+use Modules\Organizacion\Models\Empleado;
 use Modules\Organizacion\Models\Empresa;
+use Modules\Organizacion\Models\Puesto;
+use Modules\Organizacion\Support\FechaOperativa;
 use Spatie\Permission\Models\Role;
 
 test('un administrador registra y edita empresas desde el panel', function (): void {
@@ -50,6 +55,26 @@ test('un administrador registra y edita empresas desde el panel', function (): v
         ->assertHeader('X-Panel-Fragment', 'true')
         ->assertSee('Razón social actualizada')
         ->assertDontSee('class="panel-shell"', false);
+});
+
+test('el conteo coincide con el listado de puestos activos que cubren la empresa', function (): void {
+    $empresa = Empresa::create(['razon_social' => 'Empresa A', 'nit' => '12345']);
+    $otra = Empresa::create(['razon_social' => 'Empresa B', 'nit' => '12346']);
+    $area = Area::create(['nombre' => 'Operaciones']);
+    $cargo = Cargo::create(['area_id' => $area->id, 'nombre' => 'Gestor']);
+    $grupo = Puesto::create(['nombre' => 'Cobertura de grupo', 'cargo_id' => $cargo->id, 'cobertura' => 'grupo']);
+    $regional = Puesto::create(['nombre' => 'Cobertura regional', 'cargo_id' => $cargo->id, 'cobertura' => 'empresas']);
+    $regional->empresasCobertura()->attach($empresa);
+    Puesto::create(['nombre' => 'Puesto inactivo', 'cargo_id' => $cargo->id, 'empresa_id' => $empresa->id, 'activo' => false]);
+    $empleado = Empleado::create(['tipo_documento' => 'CC', 'numero_documento' => '123', 'nombres' => 'Ana', 'apellidos' => 'Díaz']);
+    $empleado->asignaciones()->create(['puesto_id' => $grupo->id, 'fecha_inicio' => FechaOperativa::hoy()->toDateString()]);
+
+    $respuesta = $this->actingAs(User::factory()->create())->get(route('organizacion.empresas.index'))->assertOk();
+    $empresas = $respuesta->viewData('empresas')->keyBy('id');
+    expect((int) $empresas[$empresa->id]->puestos_count)->toBe(2)->and((int) $empresas[$empresa->id]->puestos_ocupados_count)->toBe(1)
+        ->and((int) $empresas[$otra->id]->puestos_count)->toBe(1);
+    $this->get(route('organizacion.puestos.index', ['empresa' => $empresa->id, 'estado' => 'activo']))
+        ->assertOk()->assertSee('Cobertura de grupo')->assertSee('Cobertura regional')->assertDontSee('Puesto inactivo');
 });
 
 test('el NIT es único aun si se escribe con un formato diferente', function (): void {

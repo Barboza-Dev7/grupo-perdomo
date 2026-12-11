@@ -5,6 +5,7 @@ use Modules\Organizacion\Models\Area;
 use Modules\Organizacion\Models\Cargo;
 use Modules\Organizacion\Models\Empleado;
 use Modules\Organizacion\Models\Empresa;
+use Modules\Organizacion\Models\Marca;
 use Modules\Organizacion\Models\Puesto;
 use Modules\Organizacion\Support\FechaOperativa;
 use Modules\Organizacion\Support\SupervisorResolver;
@@ -35,6 +36,26 @@ test('el organigrama trae puestos vacantes y mantiene el enlace incluso con supe
         ->and($nodos[$this->tecnico->id]['superior'])->toBe((string) $this->jefatura->id)
         ->and($nodos[$this->tecnico->id]['supervision'])->toBe('Luis Mora')
         ->and($nodos[$this->tecnico->id]['perfil'])->toBe(route('organizacion.puestos.show', $this->tecnico));
+});
+
+test('entrega las marcas activas por sede sin mezclar el alcance de un puesto de grupo', function (): void {
+    $empresa = $this->coordinacion->empresa;
+    $otros = Empresa::create(['razon_social' => 'Otra empresa', 'nit' => '1900000002']);
+    $ubicacion = ['departamento' => 'Magdalena', 'ciudad' => 'Santa Marta', 'direccion' => 'Calle'];
+    $sede = $empresa->sedes()->create(['nombre' => 'Sede A', ...$ubicacion]);
+    $otraSede = $otros->sedes()->create(['nombre' => 'Sede B', ...$ubicacion]);
+    $hero = Marca::create(['nombre' => 'Hero']);
+    $uma = Marca::create(['nombre' => 'UMA']);
+    $sede->marcas()->attach($hero, ['activo' => true]);
+    $sede->marcas()->attach($uma, ['activo' => false]);
+    $otraSede->marcas()->attach($uma, ['activo' => true]);
+    $grupo = Puesto::create(['nombre' => 'Gerencia', 'cobertura' => 'grupo', 'cargo_id' => $this->coordinacion->cargo_id]);
+
+    $datos = $this->actingAs(User::factory()->create())->get(route('organizacion.organigrama.index'))->assertOk()->viewData('organigrama');
+    $nodo = collect($datos['nodos'])->firstWhere('id', (string) $grupo->id);
+    expect($nodo['sedes'])->toEqualCanonicalizing([(string) $sede->id, (string) $otraSede->id])
+        ->and($datos['catalogos']['marcasPorSede'][$sede->id])->toBe([(string) $hero->id])
+        ->and($datos['catalogos']['marcasPorSede'][$otraSede->id])->toBe([(string) $uma->id]);
 });
 
 test('recupera al supervisor directo cuando comienza el reemplazo y omite al propio empleado al ascender', function (): void {

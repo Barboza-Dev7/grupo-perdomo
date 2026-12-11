@@ -32,19 +32,20 @@ class PuestoController
         $buscar = $request->query('buscar');
         $buscar = is_string($buscar) ? str($buscar)->squish()->limit(100, '')->toString() : '';
         $estado = $request->query('estado');
-        $estado = in_array($estado, ['ocupado', 'vacante', 'inactivo'], true) ? $estado : '';
-        $vigentes = fn ($query) => $query->vigentes($hoy);
+        $estado = in_array($estado, ['activo', 'ocupado', 'vacante', 'inactivo'], true) ? $estado : '';
+        $vigentes = fn ($query) => $query->vigentesConEmpleadoActivo($hoy);
         $catalogo = $consulta->aplicar(Puesto::query(), $filtros);
         $activos = (clone $catalogo)->where('activo', true)->count();
         $ocupados = (clone $catalogo)->where('activo', true)->whereHas('asignaciones', $vigentes)->count();
         $inactivos = (clone $catalogo)->where('activo', false)->count();
         $puestos = $catalogo
-            ->with(['empresa', 'sede', 'cargo', 'puestoSuperior', 'asignaciones' => fn ($query) => $query->vigentes($hoy)->with('empleado')])
+            ->with(['empresa', 'sede', 'cargo', 'puestoSuperior', 'asignaciones' => fn ($query) => $query->vigentesConEmpleadoActivo($hoy)->with('empleado')])
             ->when($buscar !== '', fn (Builder $query) => $query->where(fn (Builder $busqueda) => $busqueda
                 ->whereLike('nombre', '%'.$buscar.'%')
-                ->orWhereHas('asignaciones', fn ($ocupacion) => $ocupacion->vigentes($hoy)
+                ->orWhereHas('asignaciones', fn ($ocupacion) => $ocupacion->vigentesConEmpleadoActivo($hoy)
                     ->whereHas('empleado', fn ($empleado) => $empleado
                         ->whereRaw("LOWER(nombres || ' ' || apellidos) LIKE LOWER(?)", ['%'.$buscar.'%'])))))
+            ->when($estado === 'activo', fn (Builder $query) => $query->where('activo', true))
             ->when($estado === 'ocupado', fn (Builder $query) => $query->where('activo', true)->whereHas('asignaciones', $vigentes))
             ->when($estado === 'vacante', fn (Builder $query) => $query->where('activo', true)->whereDoesntHave('asignaciones', $vigentes))
             ->when($estado === 'inactivo', fn (Builder $query) => $query->where('activo', false))

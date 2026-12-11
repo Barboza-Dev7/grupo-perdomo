@@ -52,7 +52,7 @@
                 <table class="companies-table">
                     <thead>
                         <tr>
-                            @foreach (['Empresa', 'NIT', 'Sedes', 'Puestos', 'Estado', 'Acciones'] as $heading)
+                            @foreach (['Empresa', 'NIT', 'Sedes', 'Puestos que cubren la empresa', 'Estado', 'Acciones'] as $heading)
                                 <th scope="col">{{ $heading }}</th>
                             @endforeach
                         </tr>
@@ -74,7 +74,7 @@
                                 <td>{{ $empresa->nit }}</td>
                                 <td>{{ $empresa->sedes_activas_count }}</td>
                                 <td>
-                                    <a class="employee-profile-link" href="{{ route('organizacion.puestos.index', ['empresa' => $empresa->id]) }}">
+                                    <a class="employee-profile-link" href="{{ route('organizacion.puestos.index', ['empresa' => $empresa->id, 'estado' => 'activo']) }}">
                                         {{ $empresa->puestos_ocupados_count }} de {{ $empresa->puestos_count }} ocupados
                                     </a>
                                     <br><a class="employee-profile-link" href="{{ route('organizacion.asignaciones.index', ['empresa' => $empresa->id]) }}">Ver personal</a>

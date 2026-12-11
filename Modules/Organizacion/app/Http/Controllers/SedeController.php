@@ -87,7 +87,7 @@ class SedeController
         $sede->loadMissing('empresa:id,razon_social');
         $hoy = FechaOperativa::hoy()->toDateString();
         $puestos = Puesto::query()->cubreSede($sede)->where('activo', true)
-            ->with(['cargo.area', 'cargo.departamento', 'asignaciones' => fn ($query) => $query->vigentes($hoy)->with('empleado')])
+            ->with(['cargo.area', 'cargo.departamento', 'asignaciones' => fn ($query) => $query->vigentesConEmpleadoActivo($hoy)->with('empleado')])
             ->orderBy('nombre')->get();
         $ocupados = $puestos->filter(fn ($puesto) => $puesto->asignaciones->isNotEmpty());
         $personalUnico = $ocupados->flatMap(fn ($puesto) => $puesto->asignaciones->pluck('empleado_id'))->unique()->count();

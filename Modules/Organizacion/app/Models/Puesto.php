@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Query\Expression;
 
 #[Fillable(['empresa_id', 'sede_id', 'cargo_id', 'puesto_superior_id', 'nombre', 'descripcion', 'activo', 'cobertura'])]
 class Puesto extends Model
@@ -48,11 +49,12 @@ class Puesto extends Model
         };
     }
 
-    public function scopeCubreEmpresa(Builder $query, int $empresa): Builder
+    public function scopeCubreEmpresa(Builder $query, int|Expression $empresa): Builder
     {
         return $query->where(fn (Builder $q) => $q->where('cobertura', 'grupo')
-            ->orWhereHas('empresasCobertura', fn (Builder $catalogo) => $catalogo->whereKey($empresa))
-            ->orWhere(fn (Builder $base) => $base->where('empresa_id', $empresa)->whereDoesntHave('empresasCobertura')));
+            ->orWhereExists(fn ($cobertura) => $cobertura->selectRaw('1')->from('puesto_empresa')
+                ->whereColumn('puesto_empresa.puesto_id', 'puestos.id')->where('puesto_empresa.empresa_id', $empresa))
+            ->orWhere(fn (Builder $base) => $base->where('puestos.empresa_id', $empresa)->whereDoesntHave('empresasCobertura')));
     }
 
     public function scopeCubreSede(Builder $query, Sede $sede): Builder
@@ -96,6 +98,11 @@ class Puesto extends Model
         return $query->where('activo', true)
             ->where(fn (Builder $base) => $base->whereNull('empresa_id')
                 ->orWhereHas('empresa', fn (Builder $empresa) => $empresa->where('activa', true)))
+            ->where(fn (Builder $alcance) => $alcance->where('cobertura', 'empresa')
+                ->orWhere(fn (Builder $seleccion) => $seleccion->where('cobertura', 'empresas')
+                    ->whereHas('empresasCobertura', fn (Builder $empresa) => $empresa->where('empresas.activa', true)))
+                ->orWhere(fn (Builder $grupo) => $grupo->where('cobertura', 'grupo')
+                    ->whereExists(Empresa::query()->where('activa', true)->selectRaw('1'))))
             ->whereHas('cargo', fn (Builder $cargo) => $cargo->habilitados()
                 ->where(fn (Builder $area) => $area->whereNull('puestos.sede_id')
                     ->orWhereExists(fn ($asociacion) => $asociacion->selectRaw('1')->from('sede_area')

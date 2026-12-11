@@ -19,18 +19,20 @@ final class Organigrama
         $catalogos['empresa'] = $ubicaciones['empresas'];
         $catalogos['sede'] = $ubicaciones['sedes']->pluck('nombre', 'id')->all();
         $catalogos['sedeEmpresa'] = $ubicaciones['sedes']->mapWithKeys(fn ($sede) => [$sede->id => (string) $sede->empresa_id])->all();
+        $catalogos['marcasPorSede'] = [];
+        foreach ($ubicaciones['sedes'] as $sede) {
+            $catalogos['marcasPorSede'][$sede->id] = [];
+            foreach ($sede->marcas as $marca) {
+                $catalogos['marcasPorSede'][$sede->id][] = $this->registrar($catalogos['marca'], $marca->id, $marca->nombre);
+            }
+        }
+
         $nodos = [];
         foreach ($puestos as $id => $puesto) {
             $cargo = $puesto->cargo;
             $ocupante = $puesto->activo ? $puesto->asignaciones->first()?->empleado : null;
             $supervision = $resolver->resolver($puesto, $ocupante?->id);
             $alcance = $this->cobertura->ubicaciones($puesto, $ubicaciones);
-            $marcas = [];
-            foreach ($alcance['sedes'] as $sedeId) {
-                foreach ($ubicaciones['sedes'][$sedeId]->marcas as $marca) {
-                    $marcas[$marca->id] = $this->registrar($catalogos['marca'], $marca->id, $marca->nombre);
-                }
-            }
 
             $nodos[] = [
                 'id' => (string) $id,
@@ -47,7 +49,6 @@ final class Organigrama
                 'cobertura' => $puesto->etiquetaCobertura(),
                 'empresas' => $alcance['empresas'],
                 'sedes' => $alcance['sedes'],
-                'marca' => array_values($marcas),
                 'area' => $this->registrar($catalogos['area'], $cargo->area_id, $cargo->area->nombre),
                 'departamento' => $cargo->departamento
                     ? $this->registrar($catalogos['departamento'], $cargo->departamento_id, $cargo->departamento->nombre)

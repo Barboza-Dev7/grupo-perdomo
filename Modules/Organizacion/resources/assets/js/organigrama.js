@@ -79,11 +79,18 @@ export default function organigrama() {
 
         aplicarFiltros(localizar = false) {
             let visibles = todos;
+            const sedesDeEmpresa = (nodo) => nodo.sedes.filter((id) =>
+                !this.filtros.empresa || catalogos.sedeEmpresa[id] === this.filtros.empresa);
+
             for (const campo of campos) {
                 const idsDelNodo = (nodo) => {
                     if (campo === 'empresa') return nodo.empresas;
-                    if (campo === 'sede') return nodo.sedes.filter((id) => !this.filtros.empresa || catalogos.sedeEmpresa[id] === this.filtros.empresa);
-                    if (campo === 'marca') return nodo.marca;
+                    if (campo === 'sede') return sedesDeEmpresa(nodo);
+                    if (campo === 'marca') {
+                        return sedesDeEmpresa(nodo)
+                            .filter((id) => !this.filtros.sede || id === this.filtros.sede)
+                            .flatMap((id) => catalogos.marcasPorSede[id] ?? []);
+                    }
                     return nodo[campo] === null ? [] : [nodo[campo]];
                 };
                 const ids = new Set(visibles.flatMap(idsDelNodo));

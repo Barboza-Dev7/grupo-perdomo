@@ -71,10 +71,15 @@
                 @endif
                 <div class="assignment-history">
                     @forelse ($ocupaciones as $asignacion)
+                        @php($estructura = $asignacion->estructuraCargoHistorica())
                         <div class="assignment-history-item">
                             <div>
                                 <a class="employee-profile-link" href="{{ route('organizacion.empleados.show', $asignacion->empleado) }}"><strong>{{ $asignacion->empleado->nombres }} {{ $asignacion->empleado->apellidos }}</strong></a>
                                 <p>{{ $asignacion->fecha_inicio->format('d/m/Y') }} – {{ $asignacion->fecha_fin?->format('d/m/Y') ?? 'Sin fecha de fin' }} · {{ $asignacion->principal ? 'Principal' : 'Secundaria' }}{{ $asignacion->temporal ? ' · Temporal' : '' }}</p>
+                                <p>{{ $estructura['cargo'] }} · {{ $estructura['area'] }}@if ($estructura['departamento']) · {{ $estructura['departamento'] }}@endif</p>
+                                @if ($estructura['origen'] !== 'al_asignar')
+                                    <p class="companies-field-help">Estructura tomada del catálogo disponible al incorporar el historial.</p>
+                                @endif
                                 <p>{{ $asignacion->estadoEn(\Modules\Organizacion\Support\FechaOperativa::hoy()->toDateString()) }}</p>
                             </div>
                             @can('update', $asignacion)

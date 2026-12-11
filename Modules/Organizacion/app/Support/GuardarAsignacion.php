@@ -89,7 +89,7 @@ final class GuardarAsignacion
         }
 
         if (! Puesto::query()->habilitados()->whereKey($puesto->id)->exists()) {
-            throw ValidationException::withMessages(['puesto_id' => 'El puesto debe estar activo y su cargo debe estar habilitado en la estructura de la sede.']);
+            throw ValidationException::withMessages(['puesto_id' => 'El puesto debe estar activo, cubrir al menos una empresa activa y tener el cargo habilitado en su estructura.']);
         }
     }
 

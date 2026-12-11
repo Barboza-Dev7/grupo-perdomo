@@ -17,12 +17,42 @@ class Asignacion extends Model
 
     protected function casts(): array
     {
-        return ['activo' => 'boolean', 'principal' => 'boolean', 'temporal' => 'boolean', 'fecha_inicio' => 'date', 'fecha_fin' => 'date'];
+        return ['activo' => 'boolean', 'principal' => 'boolean', 'temporal' => 'boolean', 'fecha_inicio' => 'date', 'fecha_fin' => 'date', 'estructura_cargo' => 'array'];
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (Asignacion $asignacion): void {
+            $puesto = $asignacion->puesto()->with('cargo.area', 'cargo.departamento')->first();
+            if ($puesto !== null) {
+                $asignacion->estructura_cargo = self::capturarCargo($puesto->cargo, 'al_asignar');
+            }
+        });
+    }
+
+    public function estructuraCargoHistorica(): array
+    {
+        return $this->estructura_cargo ?? self::capturarCargo($this->puesto->cargo, 'catalogo_actual');
+    }
+
+    private static function capturarCargo(Cargo $cargo, string $origen): array
+    {
+        return [
+            'cargo' => $cargo->nombre,
+            'area' => $cargo->area->nombre,
+            'departamento' => $cargo->departamento?->nombre,
+            'origen' => $origen,
+        ];
     }
 
     public function scopeVigentes(Builder $query, string $fecha): Builder
     {
-        return $query->coincidenPeriodo($fecha, $fecha)
+        return $query->coincidenPeriodo($fecha, $fecha);
+    }
+
+    public function scopeVigentesConEmpleadoActivo(Builder $query, string $fecha): Builder
+    {
+        return $query->vigentes($fecha)
             ->whereHas('empleado', fn (Builder $empleado) => $empleado->where('activo', true));
     }
 
