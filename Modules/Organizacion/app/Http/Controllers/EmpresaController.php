@@ -8,12 +8,15 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Modules\Organizacion\Http\Requests\EmpresaRequest;
+use Modules\Organizacion\Models\Empleado;
 use Modules\Organizacion\Models\Empresa;
 use Modules\Organizacion\Models\Sede;
+use Modules\Organizacion\Support\FechaOperativa;
 use Modules\Organizacion\Support\ImageStorage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -32,7 +35,12 @@ class EmpresaController
         }
 
         $empresas = Empresa::query()
-            ->withCount(['sedes as sedes_activas_count' => fn (Builder $query) => $query->where('activo', true)])
+            ->withCount([
+                'sedes as sedes_activas_count' => fn (Builder $query) => $query->where('activo', true),
+                'puestos as puestos_count' => fn (Builder $query) => $query->where('activo', true),
+                'puestos as puestos_ocupados_count' => fn (Builder $query) => $query->where('activo', true)
+                    ->whereHas('asignaciones', fn (Builder $ocupacion) => $ocupacion->vigentes(FechaOperativa::hoy()->toDateString())),
+            ])
             ->when($search !== '', function (Builder $query) use ($search): void {
                 $query->where(function (Builder $query) use ($search): void {
                     $query->whereLike('razon_social', '%'.$search.'%')
@@ -57,6 +65,8 @@ class EmpresaController
             'empresas' => $empresas,
             'empresasActivas' => Empresa::query()->where('activa', true)->count(),
             'sedesTotal' => Sede::query()->count(),
+            'marcasRelacionadas' => DB::table('sede_marca')->where('activo', true)->distinct()->count('marca_id'),
+            'empleadosAsignados' => Empleado::query()->whereHas('asignaciones', fn ($query) => $query->vigentes(FechaOperativa::hoy()->toDateString()))->count(),
             'buscar' => $search,
             'estado' => $estado,
         ]);

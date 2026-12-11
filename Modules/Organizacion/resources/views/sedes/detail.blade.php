@@ -16,14 +16,16 @@
         </div>
 
         <nav class="site-detail-sections" aria-label="Secciones de la ficha">
-            <a href="{{ route('organizacion.sedes.show', $sede) }}" @unless (isset($configuracion)) aria-current="page" @endunless>General</a>
+            <a href="{{ route('organizacion.sedes.show', $sede) }}" @unless (isset($configuracion) || isset($personal)) aria-current="page" @endunless>General</a>
             <a href="{{ route('organizacion.sedes.configuracion', $sede) }}" @isset($configuracion) aria-current="page" @endisset>Configuración</a>
-            <button type="button" disabled>Personal</button>
+            <a href="{{ route('organizacion.sedes.personal', $sede) }}" @isset($personal) aria-current="page" @endisset>Personal</a>
         </nav>
     </header>
 
     @isset($configuracion)
         @include('organizacion::sedes.configuracion')
+    @elseif (isset($personal))
+        @include('organizacion::sedes.personal')
     @else
         <section class="site-detail-general" aria-labelledby="site-general-title">
             <h2 id="site-general-title">Información general</h2>

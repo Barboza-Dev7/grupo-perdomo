@@ -6,21 +6,22 @@
         'area' => ['Área', 'Todas'],
         'departamento' => ['Departamento', 'Todos'],
         'cargo' => ['Cargo', 'Todos'],
+        'ocupacion' => ['Ocupación', 'Todas'],
     ];
 @endphp
 
 <section class="organization-overview org-chart" aria-labelledby="organigrama-title">
     <header class="organization-heading">
         <h1 id="organigrama-title">Organigrama</h1>
-        <p>Consulta las asignaciones vigentes y las relaciones de supervisión del grupo.</p>
+        <p>Consulta la estructura jerárquica, sus ocupantes y las vacantes del grupo.</p>
     </header>
 
     @if ($organigrama['nodos'] === [])
         <div class="companies-card org-chart-empty">
             <x-panel-icon name="hierarchy" />
-            <h2>No hay asignaciones vigentes</h2>
-            <p>El organigrama se genera a partir de las asignaciones laborales activas.</p>
-            <a class="companies-control" href="{{ route('organizacion.asignaciones.index') }}">Ver asignaciones</a>
+            <h2>No hay puestos registrados</h2>
+            <p>Crea la primera plaza para comenzar a definir la estructura.</p>
+            <a class="companies-control" href="{{ route('organizacion.puestos.index') }}">Ver puestos</a>
         </div>
     @else
         <div x-data="organigrama" data-organigrama="{{ \Illuminate\Support\Js::encode($organigrama) }}">
@@ -39,10 +40,10 @@
                 @endforeach
 
                 <div class="companies-field org-chart-search">
-                    <label for="org-buscar">Nombre del empleado</label>
+                    <label for="org-buscar">Puesto u ocupante</label>
                     <div class="companies-search">
                         <x-panel-icon name="search" />
-                        <input id="org-buscar" type="search" placeholder="Buscar por nombre o apellido" maxlength="100" x-model="consulta">
+                        <input id="org-buscar" type="search" placeholder="Buscar puesto o empleado" maxlength="100" x-model="consulta">
                     </div>
                 </div>
                 <div class="org-chart-filter-actions">
@@ -114,7 +115,11 @@
                             <span data-empresa></span>
                         </span>
                     </a>
-                    <p class="org-chart-root-status" data-raiz hidden></p>
+                    <div class="org-chart-occupation">
+                        <span data-ocupacion></span>
+                        <a class="employee-profile-link" data-ocupante hidden></a>
+                    </div>
+                    <p class="org-chart-root-status" data-provisional hidden></p>
                     <div class="org-chart-node-footer">
                         <span data-subordinados></span>
                         <button type="button" class="org-chart-toggle" data-rama hidden>

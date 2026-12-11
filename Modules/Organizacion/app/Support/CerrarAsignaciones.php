@@ -3,8 +3,6 @@
 namespace Modules\Organizacion\Support;
 
 use Illuminate\Support\Carbon;
-use Illuminate\Validation\ValidationException;
-use Modules\Organizacion\Models\Asignacion;
 use Modules\Organizacion\Models\Empleado;
 
 final class CerrarAsignaciones
@@ -12,23 +10,16 @@ final class CerrarAsignaciones
     public function porSalida(Empleado $empleado, string $fechaSalida): void
     {
         $asignaciones = $empleado->asignaciones()->coincidenPeriodo($fechaSalida)
-            ->orderBy('id')->lockForUpdate()->get(['id']);
+            ->with('puesto')->orderBy('id')->lockForUpdate()->get();
+        $ultimoDia = Carbon::createFromFormat('Y-m-d', $fechaSalida)->subDay()->toDateString();
 
-        if ($asignaciones->isEmpty()) {
-            return;
-        }
-
-        $ids = $asignaciones->modelKeys();
-        if (Asignacion::query()->whereIn('supervisor_asignacion_id', $ids)->coincidenPeriodo($fechaSalida)->exists()) {
-            throw ValidationException::withMessages([
-                'fecha_salida' => 'Este empleado tiene personal a cargo en la fecha de salida o después. Reasigna o finaliza esas asignaciones antes de desactivarlo.',
+        foreach ($asignaciones as $asignacion) {
+            $comenzo = $asignacion->fecha_inicio->toDateString() < $fechaSalida;
+            $asignacion->update($comenzo ? ['fecha_fin' => $ultimoDia] : ['activo' => false]);
+            AuditarPuesto::registrar($asignacion->puesto, $comenzo ? 'salida' : 'asignacion_anulada', [
+                'asignacion_id' => $asignacion->id, 'empleado_id' => $empleado->id,
+                'fecha_salida' => $fechaSalida, 'fecha_fin' => $asignacion->fecha_fin?->toDateString(),
             ]);
         }
-
-        $ultimoDia = Carbon::createFromFormat('Y-m-d', $fechaSalida)->subDay()->toDateString();
-        $empleado->asignaciones()->whereKey($ids)->whereDate('fecha_inicio', '<', $fechaSalida)
-            ->update(['fecha_fin' => $ultimoDia]);
-        $empleado->asignaciones()->whereKey($ids)->whereDate('fecha_inicio', '>=', $fechaSalida)
-            ->update(['activo' => false]);
     }
 }

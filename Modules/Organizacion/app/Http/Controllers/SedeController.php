@@ -8,13 +8,15 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Modules\Organizacion\Http\Requests\SedeRequest;
-use Modules\Organizacion\Models\Asignacion;
 use Modules\Organizacion\Models\Empresa;
+use Modules\Organizacion\Models\Puesto;
 use Modules\Organizacion\Models\Sede;
+use Modules\Organizacion\Support\FechaOperativa;
 use Modules\Organizacion\Support\ImageStorage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -80,6 +82,27 @@ class SedeController
         return PanelPage::render($request, 'organizacion::sedes.show', 'organizacion::sedes.detail', compact('sede'));
     }
 
+    public function personal(Request $request, Sede $sede): Response
+    {
+        $sede->loadMissing('empresa:id,razon_social');
+        $hoy = FechaOperativa::hoy()->toDateString();
+        $puestos = Puesto::query()->cubreSede($sede)->where('activo', true)
+            ->with(['cargo.area', 'cargo.departamento', 'asignaciones' => fn ($query) => $query->vigentes($hoy)->with('empleado')])
+            ->orderBy('nombre')->get();
+        $ocupados = $puestos->filter(fn ($puesto) => $puesto->asignaciones->isNotEmpty());
+        $personalUnico = $ocupados->flatMap(fn ($puesto) => $puesto->asignaciones->pluck('empleado_id'))->unique()->count();
+        $personalConSedeBase = $ocupados->where('sede_id', $sede->id)
+            ->flatMap(fn ($puesto) => $puesto->asignaciones->pluck('empleado_id'))->unique()->count();
+        $distribucion = [
+            'Áreas' => $ocupados->countBy(fn ($puesto) => $puesto->cargo->area->nombre),
+            'Departamentos' => $ocupados->countBy(fn ($puesto) => $puesto->cargo->departamento?->nombre ?? 'Sin departamento'),
+            'Cargos' => $ocupados->countBy(fn ($puesto) => $puesto->cargo->nombre),
+        ];
+        $datos = ['personal' => true] + compact('sede', 'puestos', 'ocupados', 'personalUnico', 'personalConSedeBase', 'distribucion');
+
+        return PanelPage::render($request, 'organizacion::sedes.show', 'organizacion::sedes.detail', $datos);
+    }
+
     public function edit(Sede $sede): View
     {
         Gate::authorize('update', $sede);
@@ -90,17 +113,18 @@ class SedeController
     public function update(SedeRequest $request, Sede $sede): RedirectResponse
     {
         $datos = $request->validated();
-        $mensaje = 'Esta sede tiene asignaciones registradas. Para un traslado, registra la sede en la empresa de destino y conserva el historial en la sede actual.';
+        $mensaje = 'Esta sede tiene puestos registrados. Para un traslado, registra la sede en la empresa de destino y conserva el historial en la sede actual.';
 
         if ((int) $datos['empresa_id'] !== (int) $sede->empresa_id
-            && Asignacion::query()->where('sede_id', $sede->id)->exists()) {
+            && ($sede->puestos()->exists() || DB::table('puesto_sede')->where('sede_id', $sede->id)->exists())) {
             throw ValidationException::withMessages(['empresa_id' => $mensaje]);
         }
 
         try {
             $this->imagenes->save($sede, $datos, 'organizacion/sedes', 'foto');
         } catch (QueryException $exception) {
-            if (! str_contains($exception->getMessage(), 'asignaciones_sede_empresa_foreign')) {
+            if (! str_contains($exception->getMessage(), 'puestos_sede_empresa_foreign')
+                && ! str_contains($exception->getMessage(), 'puesto_sede_empresa_id_sede_id_foreign')) {
                 throw $exception;
             }
 

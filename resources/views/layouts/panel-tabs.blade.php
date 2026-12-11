@@ -20,7 +20,7 @@
                     <template x-if="id === 'cargos'"><x-panel-icon name="briefcase" /></template>
                     <template x-if="id === 'empleados'"><x-panel-icon name="organization" /></template>
                     <template x-if="id === 'asignaciones'"><x-panel-icon name="hierarchy" /></template>
-                    <template x-if="id === 'organigrama'"><x-panel-icon name="hierarchy" /></template>
+                    <template x-if="id === 'organigrama' || id === 'puestos'"><x-panel-icon name="hierarchy" /></template>
                     <span x-text="routes[id].label"></span>
                 </button>
                 <template x-if="id !== 'home'">

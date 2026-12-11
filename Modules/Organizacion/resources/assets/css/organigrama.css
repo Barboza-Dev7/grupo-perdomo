@@ -26,8 +26,8 @@
 }
 .org-chart-viewport.is-dragging { cursor: grabbing; user-select: none; }
 .org-chart-viewport:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: -2px; }
-.org-chart-stage { position: relative; overflow: clip; }
-.org-chart-scene { position: absolute; top: 20px; display: flex; align-items: center; flex-direction: column; gap: 24px; width: max-content; transform-origin: top left; }
+.org-chart-stage { position: relative; min-width: 100%; min-height: 100%; overflow: clip; }
+.org-chart-scene { position: absolute; top: 20px; left: calc((100% - var(--org-scene-scaled-width, 0px)) / 2); display: flex; align-items: center; flex-direction: column; gap: 24px; width: max-content; transform-origin: top left; }
 .org-chart-group { width: max-content; }
 .org-chart-group > h2 { margin: 0 0 12px; color: var(--brand-slate); text-align: center; font-size: .92rem; font-weight: 700; }
 .org-chart-roots, .org-chart-children, .org-chart-independent { margin: 0; padding: 0; list-style: none; }
@@ -75,3 +75,8 @@
     .org-chart-search, .org-chart-filter-actions { grid-column: 1 / -1; }
     .org-chart-toolbar, .org-chart-status { gap: 7px; padding-inline: 8px; }
 }
+
+
+.org-chart-node.is-vacant { border-style: dashed; }
+.org-chart-occupation { display: grid; gap: 3px; margin: 0 11px 8px; font-size: .8rem; color: var(--brand-slate); }
+.org-chart-occupation a { color: var(--brand-primary-hover); font-weight: 700; }

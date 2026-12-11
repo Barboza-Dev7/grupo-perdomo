@@ -3,7 +3,9 @@
         <h2 id="employee-assignments-title">Asignaciones laborales</h2>
         @can('create', \Modules\Organizacion\Models\Asignacion::class)
             @if ($empleado->activo)
-                @php($crear = route('organizacion.empleados.asignaciones.create', $empleado))
+                @php
+                    $crear = route('organizacion.empleados.asignaciones.create', $empleado);
+                @endphp
                 <a class="companies-primary" href="{{ $crear }}" hx-get="{{ $crear }}" hx-target="#asignacion-panel" hx-select="dialog.assignment-drawer">
                     <x-panel-icon name="plus" /> Nueva asignación
                 </a>
@@ -17,26 +19,36 @@
 
     <div class="assignment-history">
         @forelse ($asignaciones as $asignacion)
+            @php
+                $puesto = $asignacion->puesto;
+                $vigente = $empleado->activo && $asignacion->vigenteEn($hoy);
+                $supervision = $vigente ? $resolver->resolver($puesto, $empleado->id) : null;
+            @endphp
             <article class="assignment-history-item">
                 <div>
-                    <h3>{{ $asignacion->cargo->nombre }}</h3>
-                    <p>{{ $asignacion->empresa->razon_social }} · {{ $asignacion->sede?->nombre ?? 'Corporativo' }}</p>
-                    <p>{{ $asignacion->cargo->area->nombre }}@if ($asignacion->cargo->departamento) · {{ $asignacion->cargo->departamento->nombre }}@endif</p>
-                    @if ($asignacion->supervisor)
-                        <p>Supervisor · {{ $asignacion->supervisor->empleado->nombres }} {{ $asignacion->supervisor->empleado->apellidos }}</p>
+                    <h3><a class="employee-profile-link" href="{{ route('organizacion.puestos.show', $puesto) }}">{{ $puesto->nombre }}</a></h3>
+                    <p>{{ $puesto->cargo->nombre }} · {{ $puesto->etiquetaCobertura() }} · {{ $puesto->sede?->nombre ?? 'Corporativo' }}</p>
+                    <p>{{ $puesto->cargo->area->nombre }}@if ($puesto->cargo->departamento) · {{ $puesto->cargo->departamento->nombre }}@endif</p>
+                    @if ($vigente)
+                        <p>Puesto superior · {{ $supervision['superior']?->nombre ?? 'Sin superior' }}</p>
+                        <p>Supervisor efectivo · {{ $supervision['empleado']?->nombreCompleto() ?? 'Sin supervisor disponible' }}{{ $supervision['provisional'] ? ' (provisional)' : '' }}</p>
                     @endif
-                    <p>{{ $asignacion->fecha_inicio->format('d/m/Y') }} a {{ $asignacion->fecha_fin?->format('d/m/Y') ?? 'sin fecha de fin' }}</p>
+                    <p>{{ $asignacion->fecha_inicio->format('d/m/Y') }} – {{ $asignacion->fecha_fin?->format('d/m/Y') ?? 'Sin fecha de fin' }}</p>
+                    <p>{{ $asignacion->principal ? 'Principal' : 'Secundaria' }}{{ $asignacion->temporal ? ' · Temporal' : '' }}</p>
                 </div>
                 <div class="assignment-history-actions">
-                    @php($vigente = $empleado->activo && $asignacion->vigenteEn($hoy))
-                    <span @class(['companies-status', 'companies-status--inactive' => ! $vigente])>
-                        {{ $vigente ? 'Vigente' : ($empleado->activo && $asignacion->activo && $asignacion->fecha_inicio->toDateString() > $hoy ? 'Programada' : 'Histórica') }}
-                    </span>
+                    <span @class(['companies-status', 'companies-status--inactive' => ! $vigente])>{{ $asignacion->estadoEn($hoy) }}</span>
                     @can('update', $asignacion)
-                        @php($editar = route('organizacion.empleados.asignaciones.edit', [$empleado, $asignacion]))
-                        <a class="companies-control" href="{{ $editar }}" hx-get="{{ $editar }}" hx-target="#asignacion-panel" hx-select="dialog.assignment-drawer">
-                            <x-panel-icon name="pencil" /> Editar
-                        </a>
+                        @if ($asignacion->editable())
+                            @php($editar = route('organizacion.empleados.asignaciones.edit', [$empleado, $asignacion]))
+                            <a class="companies-control" href="{{ $editar }}" hx-get="{{ $editar }}" hx-target="#asignacion-panel" hx-select="dialog.assignment-drawer">Gestionar vigencia</a>
+                        @endif
+                    @endcan
+                    @can('create', \Modules\Organizacion\Models\Asignacion::class)
+                        @if ($vigente)
+                            @php($trasladar = route('organizacion.empleados.asignaciones.create', ['empleado' => $empleado, 'traslado' => $asignacion->id]))
+                            <a class="companies-control" href="{{ $trasladar }}" hx-get="{{ $trasladar }}" hx-target="#asignacion-panel" hx-select="dialog.assignment-drawer">Trasladar o ascender</a>
+                        @endif
                     @endcan
                 </div>
             </article>
@@ -44,6 +56,7 @@
             <p class="assignment-muted">Este empleado todavía no tiene asignaciones laborales.</p>
         @endforelse
     </div>
+
     @if ($asignaciones->hasPages())
         @include('organizacion::table-footer', ['records' => $asignaciones, 'recordLabel' => 'asignaciones'])
     @endif

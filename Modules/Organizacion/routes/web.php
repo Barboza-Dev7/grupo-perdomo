@@ -11,6 +11,7 @@ use Modules\Organizacion\Http\Controllers\EmpleadoController;
 use Modules\Organizacion\Http\Controllers\EmpresaController;
 use Modules\Organizacion\Http\Controllers\MarcaController;
 use Modules\Organizacion\Http\Controllers\OrganigramaController;
+use Modules\Organizacion\Http\Controllers\PuestoController;
 use Modules\Organizacion\Http\Controllers\SedeConfiguracionController;
 use Modules\Organizacion\Http\Controllers\SedeController;
 use Modules\Organizacion\Models\Empleado;
@@ -39,6 +40,7 @@ Route::prefix('organizacion')->name('organizacion.')->middleware(['web', 'auth',
         ->parameters(['marcas' => 'marca'])
         ->only(['index', 'create', 'store', 'edit', 'update']);
 
+    Route::get('sedes/{sede}/personal', [SedeController::class, 'personal'])->name('sedes.personal');
     Route::get('sedes/{sede}/configuracion', [SedeConfiguracionController::class, 'show'])->name('sedes.configuracion');
     Route::patch('sedes/{sede}/configuracion', [SedeConfiguracionController::class, 'update'])->name('sedes.configuracion.update');
 
@@ -71,6 +73,9 @@ Route::prefix('organizacion')->name('organizacion.')->middleware(['web', 'auth',
     Route::get('empleados/{empleado}', [AsignacionController::class, 'perfil'])->name('empleados.show');
     Route::get('asignaciones', [AsignacionController::class, 'index'])->name('asignaciones.index');
     Route::get('organigrama', [OrganigramaController::class, 'index'])->name('organigrama.index');
+    Route::post('puestos/vista-previa', [PuestoController::class, 'preview'])->name('puestos.preview');
+    Route::get('puestos/{puesto}/asignar', [PuestoController::class, 'asignar'])->name('puestos.asignar');
+    Route::resource('puestos', PuestoController::class)->parameters(['puestos' => 'puesto'])->except('destroy');
     Route::get('empleados/{empleado}/asignaciones', [AsignacionController::class, 'historial'])->name('empleados.asignaciones.index');
 
     Route::resource('empleados.asignaciones', AsignacionController::class)

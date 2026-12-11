@@ -11,10 +11,11 @@
         ['tag', 'Marcas', 'Marcas comercializadas'],
         ['pin', 'Sedes', 'Establecimientos y ubicaciones'],
         ['layers', 'Áreas y departamentos', 'Divisiones empresariales'],
-        ['briefcase', 'Cargos', 'Puestos de trabajo'],
+        ['briefcase', 'Cargos', 'Catálogo de cargos laborales'],
+        ['hierarchy', 'Puestos', 'Plazas y dependencias jerárquicas', 'puestos'],
         ['organization', 'Empleados', 'Personal del grupo'],
-        ['hierarchy', 'Asignaciones', 'Sedes, cargos y responsables', 'asignaciones'],
-        ['hierarchy', 'Organigrama', 'Jerarquía empresarial', 'organigrama'],
+        ['hierarchy', 'Asignaciones', 'Ocupación de puestos laborales', 'asignaciones'],
+        ['hierarchy', 'Organigrama', 'Estructura y jerarquía empresarial', 'organigrama'],
     ];
 @endphp
 
@@ -31,7 +32,7 @@
         @foreach ($sections as $section)
             @php([$icon, $label, $description] = $section)
             @php($tab = $section[3] ?? ['building' => 'empresas', 'tag' => 'marcas', 'pin' => 'sedes', 'layers' => 'areas', 'briefcase' => 'cargos', 'organization' => 'empleados'][$icon] ?? null)
-            <li>
+            <li @class(['organization-section-wide' => $tab === 'organigrama'])>
                 @if ($tab !== null)
                     <a class="organization-section" href="{{ route('organizacion.'.$tab.'.index') }}" data-panel-open="{{ $tab }}">
                 @else

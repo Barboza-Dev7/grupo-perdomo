@@ -5,6 +5,7 @@ namespace Modules\Organizacion\Http\Requests;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Modules\Organizacion\Models\Empleado;
+use Modules\Organizacion\Support\FechaOperativa;
 
 class EmpleadoRequest extends FormRequest
 {
@@ -58,7 +59,7 @@ class EmpleadoRequest extends FormRequest
             'correo' => ['nullable', 'string', 'max:255', 'email'],
             'foto' => ['bail', 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:ratio=1/1,max_width=4096,max_height=4096'],
             'activo' => ['required', 'boolean'],
-            'fecha_salida' => $esBaja ? ['required', 'date_format:Y-m-d', 'before_or_equal:today'] : ['exclude'],
+            'fecha_salida' => $esBaja ? ['required', 'date_format:Y-m-d', 'before_or_equal:'.FechaOperativa::hoy()->toDateString()] : ['exclude'],
         ];
     }
 

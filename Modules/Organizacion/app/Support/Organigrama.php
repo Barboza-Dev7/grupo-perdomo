@@ -2,49 +2,52 @@
 
 namespace Modules\Organizacion\Support;
 
-use Illuminate\Database\Eloquent\Collection;
-use Modules\Organizacion\Models\Asignacion;
-
 final class Organigrama
 {
-    /** @param Collection<int, Asignacion> $asignaciones */
-    public function construir(Collection $asignaciones): array
+    public function __construct(private readonly CoberturaPuesto $cobertura) {}
+
+    public function construir(SupervisorResolver $resolver): array
     {
-        $registros = $asignaciones->keyBy('id');
-        $supervisores = $registros->map(fn (Asignacion $asignacion) => $registros->has($asignacion->supervisor_asignacion_id)
-            ? $asignacion->supervisor_asignacion_id
-            : null)->all();
-        $this->cortarCiclos($supervisores);
+        $puestos = $resolver->puestos();
+        $superiores = $puestos->map(fn ($puesto) => $puestos->has($puesto->puesto_superior_id)
+            ? $puesto->puesto_superior_id : null)->all();
+        $this->cortarCiclos($superiores);
 
         $catalogos = array_fill_keys(['empresa', 'sede', 'marca', 'area', 'departamento', 'cargo'], []);
+        $catalogos['ocupacion'] = ['ocupado' => 'Ocupado', 'vacante' => 'Vacante', 'inactivo' => 'Inactivo'];
+        $ubicaciones = $this->cobertura->catalogos(incluirMarcas: true);
+        $catalogos['empresa'] = $ubicaciones['empresas'];
+        $catalogos['sede'] = $ubicaciones['sedes']->pluck('nombre', 'id')->all();
+        $catalogos['sedeEmpresa'] = $ubicaciones['sedes']->mapWithKeys(fn ($sede) => [$sede->id => (string) $sede->empresa_id])->all();
         $nodos = [];
-        foreach ($registros as $id => $asignacion) {
-            $cargo = $asignacion->cargo;
-            $empleado = $asignacion->empleado;
-
-            $empresa = $this->registrar($catalogos['empresa'], $asignacion->empresa_id, $asignacion->empresa->razon_social);
-            $sede = $asignacion->sede
-                ? $this->registrar($catalogos['sede'], $asignacion->sede_id, $asignacion->sede->nombre)
-                : null;
+        foreach ($puestos as $id => $puesto) {
+            $cargo = $puesto->cargo;
+            $ocupante = $puesto->activo ? $puesto->asignaciones->first()?->empleado : null;
+            $supervision = $resolver->resolver($puesto, $ocupante?->id);
+            $alcance = $this->cobertura->ubicaciones($puesto, $ubicaciones);
             $marcas = [];
-            foreach ($asignacion->sede?->marcas ?? [] as $marca) {
-                $marcas[] = $this->registrar($catalogos['marca'], $marca->id, $marca->nombre);
+            foreach ($alcance['sedes'] as $sedeId) {
+                foreach ($ubicaciones['sedes'][$sedeId]->marcas as $marca) {
+                    $marcas[$marca->id] = $this->registrar($catalogos['marca'], $marca->id, $marca->nombre);
+                }
             }
 
             $nodos[] = [
                 'id' => (string) $id,
-                'supervisor' => $supervisores[$id] !== null ? (string) $supervisores[$id] : null,
-                'estado' => match (true) {
-                    $supervisores[$id] !== null => null,
-                    $asignacion->supervisor_asignacion_id === null => 'sin-supervisor',
-                    default => 'sin-enlace',
-                },
-                'nombre' => $empleado->nombres.' '.$empleado->apellidos,
-                'foto' => $empleado->fotoUrl(),
-                'perfil' => route('organizacion.empleados.show', $empleado),
-                'empresa' => $empresa,
-                'sede' => $sede,
-                'marca' => $marcas,
+                'superior' => $superiores[$id] !== null ? (string) $superiores[$id] : null,
+                'nombre' => $puesto->nombre,
+                'perfil' => route('organizacion.puestos.show', $puesto),
+                'ocupante' => $ocupante?->nombreCompleto(),
+                'foto' => $ocupante?->fotoUrl(),
+                'perfilOcupante' => $ocupante ? route('organizacion.empleados.show', $ocupante) : null,
+                'ocupacion' => ! $puesto->activo ? 'inactivo' : ($ocupante ? 'ocupado' : 'vacante'),
+                'supervision' => $supervision['provisional'] ? $supervision['empleado']->nombreCompleto() : null,
+                'empresa' => $puesto->empresa_id ? (string) $puesto->empresa_id : null,
+                'sede' => $puesto->sede ? (string) $puesto->sede_id : null,
+                'cobertura' => $puesto->etiquetaCobertura(),
+                'empresas' => $alcance['empresas'],
+                'sedes' => $alcance['sedes'],
+                'marca' => array_values($marcas),
                 'area' => $this->registrar($catalogos['area'], $cargo->area_id, $cargo->area->nombre),
                 'departamento' => $cargo->departamento
                     ? $this->registrar($catalogos['departamento'], $cargo->departamento_id, $cargo->departamento->nombre)
@@ -63,20 +66,20 @@ final class Organigrama
         return (string) $id;
     }
 
-    private function cortarCiclos(array &$supervisores): void
+    private function cortarCiclos(array &$superiores): void
     {
         $procesados = [];
-        foreach (array_keys($supervisores) as $id) {
+        foreach (array_keys($superiores) as $id) {
             $camino = [];
             $actual = $id;
             while ($actual !== null && ! isset($procesados[$actual])) {
                 if (isset($camino[$actual])) {
-                    $supervisores[$actual] = null;
+                    $superiores[$actual] = null;
                     break;
                 }
 
                 $camino[$actual] = true;
-                $actual = $supervisores[$actual];
+                $actual = $superiores[$actual];
             }
 
             $procesados += $camino;

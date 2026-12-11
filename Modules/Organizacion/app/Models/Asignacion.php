@@ -6,15 +6,18 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Modules\Organizacion\Support\FechaOperativa;
 
-#[Fillable(['empresa_id', 'sede_id', 'cargo_id', 'supervisor_asignacion_id', 'fecha_inicio', 'fecha_fin', 'activo'])]
+#[Fillable(['puesto_id', 'fecha_inicio', 'fecha_fin', 'activo', 'principal', 'temporal'])]
 class Asignacion extends Model
 {
     protected $table = 'asignaciones';
 
+    protected $attributes = ['activo' => true, 'principal' => false, 'temporal' => false];
+
     protected function casts(): array
     {
-        return ['activo' => 'boolean', 'fecha_inicio' => 'date', 'fecha_fin' => 'date'];
+        return ['activo' => 'boolean', 'principal' => 'boolean', 'temporal' => 'boolean', 'fecha_inicio' => 'date', 'fecha_fin' => 'date'];
     }
 
     public function scopeVigentes(Builder $query, string $fecha): Builder
@@ -41,23 +44,23 @@ class Asignacion extends Model
         return $this->belongsTo(Empleado::class);
     }
 
-    public function empresa(): BelongsTo
+    public function estadoEn(string $fecha): string
     {
-        return $this->belongsTo(Empresa::class);
+        return match (true) {
+            ! $this->activo => 'Anulada',
+            $this->fecha_fin && $this->fecha_fin->toDateString() < $fecha => 'Finalizada',
+            $this->fecha_inicio->toDateString() > $fecha => 'Programada',
+            default => 'Vigente',
+        };
     }
 
-    public function sede(): BelongsTo
+    public function editable(): bool
     {
-        return $this->belongsTo(Sede::class);
+        return $this->activo && ($this->fecha_fin === null || $this->fecha_fin->toDateString() >= FechaOperativa::hoy()->toDateString());
     }
 
-    public function cargo(): BelongsTo
+    public function puesto(): BelongsTo
     {
-        return $this->belongsTo(Cargo::class);
-    }
-
-    public function supervisor(): BelongsTo
-    {
-        return $this->belongsTo(self::class, 'supervisor_asignacion_id');
+        return $this->belongsTo(Puesto::class);
     }
 }

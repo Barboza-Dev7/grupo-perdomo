@@ -97,7 +97,7 @@ test('un usuario sin rol admin puede consultar pero no modificar sedes', functio
     $this->patch(route('organizacion.sedes.update', $sede), $datos)->assertForbidden();
 });
 
-test('la ficha individual muestra los datos de la sede y deja Personal inactivo', function (): void {
+test('la ficha individual muestra los datos de la sede y enlaza Personal', function (): void {
     $empresa = Empresa::create(['razon_social' => 'Empresa de la sede', 'nit' => '1900000001']);
     $sede = $empresa->sedes()->create([
         'nombre' => 'Sede individual',
@@ -121,7 +121,7 @@ test('la ficha individual muestra los datos de la sede y deja Personal inactivo'
         ->assertSee($sede->created_at->format('d/m/Y'))
         ->assertSee('Sin registrar')
         ->assertSee(route('organizacion.sedes.configuracion', $sede))
-        ->assertSee('<button type="button" disabled>Personal</button>', false);
+        ->assertSee(route('organizacion.sedes.personal', $sede));
 
     $this->get(route('organizacion.sedes.show', $sede), ['HX-Request' => 'true'])
         ->assertOk()

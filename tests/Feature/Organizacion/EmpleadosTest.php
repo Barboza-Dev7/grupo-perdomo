@@ -3,6 +3,7 @@
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Modules\Organizacion\Models\Empleado;
+use Modules\Organizacion\Support\FechaOperativa;
 use Spatie\Permission\Models\Role;
 
 test('un administrador registra, edita y filtra empleados desde Organización', function (): void {
@@ -39,7 +40,7 @@ test('un administrador registra, edita y filtra empleados desde Organización', 
         'telefono' => '3001234567',
         'correo' => 'ana@example.test',
         'activo' => '0',
-        'fecha_salida' => today()->toDateString(),
+        'fecha_salida' => FechaOperativa::hoy()->toDateString(),
     ])->assertRedirect($index)->assertSessionHasNoErrors();
     expect($empleado->refresh()->activo)->toBeFalse()
         ->and($empleado->correo)->toBe('ana@example.test')

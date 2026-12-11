@@ -1,4 +1,4 @@
-const campos = ['empresa', 'sede', 'marca', 'area', 'departamento', 'cargo'];
+const campos = ['empresa', 'sede', 'marca', 'area', 'departamento', 'cargo', 'ocupacion'];
 const filtrosVacios = () => Object.fromEntries(campos.map((campo) => [campo, '']));
 const ordenar = new Intl.Collator('es', { sensitivity: 'base' });
 const normalizar = (valor) => valor.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('es');
@@ -44,17 +44,17 @@ export default function organigrama() {
             catalogos = datos.catalogos;
             todos = datos.nodos.sort((a, b) => ordenar.compare(a.nombre, b.nombre));
             for (const nodo of todos) {
-                nodo.nombreNormalizado = normalizar(nodo.nombre);
+                nodo.nombreNormalizado = normalizar([nodo.nombre, nodo.ocupante].filter(Boolean).join(' '));
                 nodos.set(nodo.id, nodo);
-                if (!hijos.has(nodo.supervisor)) hijos.set(nodo.supervisor, []);
-                hijos.get(nodo.supervisor).push(nodo.id);
+                if (!hijos.has(nodo.superior)) hijos.set(nodo.superior, []);
+                hijos.get(nodo.superior).push(nodo.id);
             }
 
             this.total = todos.length;
             this.$nextTick(() => {
                 this.aplicarFiltros();
                 observador = new ResizeObserver(() => this.dibujarEscala());
-                observador.observe(this.$refs.viewport);
+                observador.observe(this.$refs.scene);
             });
         },
 
@@ -80,21 +80,20 @@ export default function organigrama() {
         aplicarFiltros(localizar = false) {
             let visibles = todos;
             for (const campo of campos) {
-                const ids = new Set();
-                for (const nodo of visibles) {
-                    if (campo === 'marca') {
-                        for (const id of nodo.marca) ids.add(id);
-                    } else if (nodo[campo] !== null) {
-                        ids.add(nodo[campo]);
-                    }
-                }
+                const idsDelNodo = (nodo) => {
+                    if (campo === 'empresa') return nodo.empresas;
+                    if (campo === 'sede') return nodo.sedes.filter((id) => !this.filtros.empresa || catalogos.sedeEmpresa[id] === this.filtros.empresa);
+                    if (campo === 'marca') return nodo.marca;
+                    return nodo[campo] === null ? [] : [nodo[campo]];
+                };
+                const ids = new Set(visibles.flatMap(idsDelNodo));
 
                 this.opciones[campo] = Array.from(ids, (id) => ({ id, nombre: catalogos[campo][id] }))
                     .sort((a, b) => ordenar.compare(a.nombre, b.nombre));
                 if (!ids.has(this.filtros[campo])) this.filtros[campo] = '';
                 const valor = this.filtros[campo];
                 if (valor) {
-                    visibles = visibles.filter((nodo) => campo === 'marca' ? nodo.marca.includes(valor) : nodo[campo] === valor);
+                    visibles = visibles.filter((nodo) => idsDelNodo(nodo).includes(valor));
                 }
             }
 
@@ -110,12 +109,12 @@ export default function organigrama() {
             if (this.buscando || Object.values(this.filtros).some(Boolean)) {
                 const recorridos = new Set();
                 for (const nodo of resultados) {
-                    let supervisor = nodo.supervisor;
+                    let supervisor = nodo.superior;
                     while (supervisor !== null && !recorridos.has(supervisor)) {
                         recorridos.add(supervisor);
                         contexto.add(supervisor);
                         expandidos.add(supervisor);
-                        supervisor = nodos.get(supervisor).supervisor;
+                        supervisor = nodos.get(supervisor).superior;
                     }
                 }
             } else {
@@ -125,8 +124,8 @@ export default function organigrama() {
             hijosVisibles = new Map();
             for (const nodo of todos) {
                 if (!contexto.has(nodo.id)) continue;
-                if (!hijosVisibles.has(nodo.supervisor)) hijosVisibles.set(nodo.supervisor, []);
-                hijosVisibles.get(nodo.supervisor).push(nodo.id);
+                if (!hijosVisibles.has(nodo.superior)) hijosVisibles.set(nodo.superior, []);
+                hijosVisibles.get(nodo.superior).push(nodo.id);
             }
 
             this.actualizarMensaje();
@@ -147,8 +146,8 @@ export default function organigrama() {
                 return;
             }
 
-            this.mensaje = this.total === 1 ? '1 asignación' : this.total + ' asignaciones';
-            if (this.buscando) this.mensaje += this.total === 1 ? ' encontrada' : ' encontradas';
+            this.mensaje = this.total === 1 ? '1 puesto' : this.total + ' puestos';
+            if (this.buscando) this.mensaje += this.total === 1 ? ' encontrado' : ' encontrados';
         },
 
         renderizar() {
@@ -162,7 +161,7 @@ export default function organigrama() {
                 fragmento.append(this.grupo(ramas, 'org-chart-roots', independientes.length ? 'Ramas de supervisión' : null));
             }
             if (independientes.length) {
-                fragmento.append(this.grupo(independientes, 'org-chart-independent', 'Asignaciones sin enlace jerárquico visible'));
+                fragmento.append(this.grupo(independientes, 'org-chart-independent', 'Puestos raíz independientes'));
             }
 
             this.$refs.scene.replaceChildren(fragmento);
@@ -209,19 +208,19 @@ export default function organigrama() {
             const tarjeta = this.$refs.tarjeta.content.firstElementChild.cloneNode(true);
             const perfil = tarjeta.querySelector('[data-perfil]');
             perfil.href = nodo.perfil;
-            tarjeta.dataset.asignacion = nodo.id;
+            tarjeta.dataset.puesto = nodo.id;
             tarjeta.classList.toggle('is-context', !filtrados.has(nodo.id));
             tarjeta.classList.toggle('is-match', this.buscando && filtrados.has(nodo.id));
             tarjeta.classList.toggle('is-selected', resultados[resultadoActual]?.id === nodo.id);
             tarjeta.querySelector('[data-nombre]').textContent = nodo.nombre;
             tarjeta.querySelector('[data-cargo]').textContent = catalogos.cargo[nodo.cargo];
             tarjeta.querySelector('[data-empresa]').textContent = [
-                catalogos.empresa[nodo.empresa],
+                nodo.cobertura,
                 nodo.sede ? catalogos.sede[nodo.sede] : 'Corporativo',
             ].join(' · ');
 
             const iniciales = tarjeta.querySelector('[data-iniciales]');
-            iniciales.textContent = nodo.nombre.split(/\s+/u).filter(Boolean).slice(0, 2)
+            iniciales.textContent = (nodo.ocupante ?? nodo.nombre).split(/\s+/u).filter(Boolean).slice(0, 2)
                 .map((palabra) => Array.from(palabra)[0]).join('').toLocaleUpperCase('es');
             if (nodo.foto) {
                 const foto = tarjeta.querySelector('[data-foto]');
@@ -231,12 +230,19 @@ export default function organigrama() {
             }
 
             const cantidad = hijos.get(nodo.id)?.length ?? 0;
-            tarjeta.querySelector('[data-subordinados]').textContent = cantidad + (cantidad === 1 ? ' subordinado directo' : ' subordinados directos');
-            if (nodo.estado) {
-                const estado = tarjeta.querySelector('[data-raiz]');
-                estado.hidden = false;
-                estado.textContent = nodo.estado === 'sin-enlace' ? 'Supervisor no visible'
-                    : (cantidad ? 'Raíz · sin supervisor registrado' : 'Sin supervisor registrado');
+            tarjeta.querySelector('[data-subordinados]').textContent = cantidad + (cantidad === 1 ? ' puesto subordinado' : ' puestos subordinados');
+            tarjeta.querySelector('[data-ocupacion]').textContent = catalogos.ocupacion[nodo.ocupacion];
+            tarjeta.classList.toggle('is-vacant', nodo.ocupacion === 'vacante');
+            const ocupante = tarjeta.querySelector('[data-ocupante]');
+            if (nodo.perfilOcupante) {
+                ocupante.hidden = false;
+                ocupante.href = nodo.perfilOcupante;
+                ocupante.textContent = nodo.ocupante;
+            }
+            const provisional = tarjeta.querySelector('[data-provisional]');
+            if (nodo.supervision) {
+                provisional.hidden = false;
+                provisional.textContent = 'Supervisor provisional · ' + nodo.supervision;
             }
 
             if (conRama) {
@@ -277,10 +283,10 @@ export default function organigrama() {
             if (!resultados.length) return;
             resultadoActual = resultadoActual < 0 ? 0 : (resultadoActual + paso + resultados.length) % resultados.length;
             const nodo = resultados[resultadoActual];
-            let supervisor = nodo.supervisor;
+            let supervisor = nodo.superior;
             while (supervisor !== null) {
                 expandidos.add(supervisor);
-                supervisor = nodos.get(supervisor).supervisor;
+                supervisor = nodos.get(supervisor).superior;
             }
             this.actualizarMensaje();
             this.renderizar();
@@ -296,10 +302,10 @@ export default function organigrama() {
             if (!viewport?.clientWidth) return;
             const ancho = scene.offsetWidth * escala;
             const alto = scene.offsetHeight * escala;
-            const anchoEtapa = Math.max(viewport.clientWidth, Math.ceil(ancho) + 40);
-            stage.style.width = anchoEtapa + 'px';
-            stage.style.height = Math.max(viewport.clientHeight, Math.ceil(alto) + 40) + 'px';
-            scene.style.left = (anchoEtapa - ancho) / 2 + 'px';
+            // El tamaño mínimo lo resuelve CSS sin realimentar las medidas de las barras.
+            stage.style.width = Math.ceil(ancho) + 40 + 'px';
+            stage.style.height = Math.ceil(alto) + 40 + 'px';
+            scene.style.setProperty('--org-scene-scaled-width', ancho + 'px');
             scene.style.transform = 'scale(' + escala + ')';
             this.porcentaje = Math.round(escala * 100) + '%';
         },

@@ -13,6 +13,11 @@ class Empleado extends Model
 
     protected $table = 'empleados';
 
+    public function nombreCompleto(): string
+    {
+        return $this->nombres.' '.$this->apellidos;
+    }
+
     public function asignaciones(): HasMany
     {
         return $this->hasMany(Asignacion::class);

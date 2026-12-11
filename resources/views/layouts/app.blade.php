@@ -32,6 +32,7 @@
                 request()->routeIs('organizacion.cargos.*') => 'cargos',
                 request()->routeIs('organizacion.asignaciones.index') => 'asignaciones',
                 request()->routeIs('organizacion.organigrama.index') => 'organigrama',
+                request()->routeIs('organizacion.puestos.*') => 'puestos',
                 request()->routeIs('organizacion.empleados.*') => 'empleados',
                 default => 'home',
             };
@@ -88,6 +89,12 @@
                     'label' => 'Organigrama',
                     'title' => 'Organigrama',
                     'url' => route('organizacion.organigrama.index'),
+                    'showInMenu' => false,
+                ];
+                $panelTabs['puestos'] = [
+                    'label' => 'Puestos',
+                    'title' => $activeTab === 'puestos' ? (string) ($title ?? 'Puestos') : 'Puestos',
+                    'url' => $activeTab === 'puestos' ? request()->fullUrl() : route('organizacion.puestos.index'),
                     'showInMenu' => false,
                 ];
             }

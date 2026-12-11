@@ -5,7 +5,7 @@
     $fotoUrl = $empleado->fotoUrl();
     $estado = old('activo', $empleado->activo ? '1' : '0');
     $estado = is_scalar($estado) ? (string) $estado : '';
-    $fechaSalida = old('fecha_salida', today()->toDateString());
+    $fechaSalida = old('fecha_salida', \Modules\Organizacion\Support\FechaOperativa::hoy()->toDateString());
     $tiposDocumento = $empleado::TIPOS_DOCUMENTO;
     $tipoActual = $empleado->tipo_documento;
     $tipoSeleccionado = old('tipo_documento', $tipoActual ?? $tiposDocumento[0]);
@@ -80,7 +80,7 @@
                 @if ($editing && $empleado->activo)
                     <div class="companies-field" x-show="estadoEmpleado === '0'" @unless ($estado === '0') x-cloak @endunless>
                         <label for="fecha_salida">Fecha efectiva de salida</label>
-                        <input type="date" id="fecha_salida" name="fecha_salida" max="{{ today()->toDateString() }}"
+                        <input type="date" id="fecha_salida" name="fecha_salida" max="{{ \Modules\Organizacion\Support\FechaOperativa::hoy()->toDateString() }}"
                             value="{{ is_scalar($fechaSalida) ? $fechaSalida : '' }}"
                             :disabled="estadoEmpleado !== '0'" :required="estadoEmpleado === '0'"
                             aria-describedby="empleado-salida-ayuda{{ $errors->has('fecha_salida') ? ' empleado-salida-error' : '' }}"

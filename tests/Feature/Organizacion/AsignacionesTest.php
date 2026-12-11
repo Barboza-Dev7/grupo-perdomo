@@ -2,196 +2,166 @@
 
 use App\Models\User;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Modules\Organizacion\Models\Area;
 use Modules\Organizacion\Models\Cargo;
 use Modules\Organizacion\Models\Empleado;
 use Modules\Organizacion\Models\Empresa;
+use Modules\Organizacion\Models\Puesto;
+use Modules\Organizacion\Support\FechaOperativa;
+use Modules\Organizacion\Support\SedeConfiguracion;
 use Spatie\Permission\Models\Role;
 
 beforeEach(function (): void {
     $this->admin = User::factory()->create()->assignRole(Role::findOrCreate('admin', 'web'));
-    $this->ana = Empleado::create(['tipo_documento' => 'CC', 'numero_documento' => '123', 'nombres' => 'Ana', 'apellidos' => 'Gómez']);
-    $this->luis = Empleado::create(['tipo_documento' => 'CC', 'numero_documento' => '456', 'nombres' => 'Luis', 'apellidos' => 'Mora']);
     $this->empresa = Empresa::create(['razon_social' => 'Empresa piloto', 'nit' => '1900000001']);
     $this->area = Area::create(['nombre' => 'Posventa']);
     $this->cargo = Cargo::create(['area_id' => $this->area->id, 'nombre' => 'Mecánico']);
-    $this->datos = ['empresa_id' => $this->empresa->id, 'cargo_id' => $this->cargo->id, 'fecha_inicio' => today()->toDateString(), 'activo' => '1'];
+    $this->datosEmpleado = ['tipo_documento' => 'CC', 'numero_documento' => '001', 'nombres' => 'Ana', 'apellidos' => 'Gómez', 'activo' => '1'];
+    $this->ana = Empleado::create($this->datosEmpleado);
+    $this->luis = Empleado::create([...$this->datosEmpleado, 'numero_documento' => '002', 'nombres' => 'Luis']);
+    $this->puesto = Puesto::create(['empresa_id' => $this->empresa->id, 'cargo_id' => $this->cargo->id, 'nombre' => 'Mecánico 01']);
+    $this->datos = ['puesto_id' => $this->puesto->id, 'fecha_inicio' => FechaOperativa::hoy()->toDateString(), 'principal' => '1', 'temporal' => '0'];
 });
 
-test('el perfil registra varios cargos, filtra por asignaciones vigentes y conserva el historial', function (): void {
-    $index = route('organizacion.asignaciones.index');
+test('registra una ocupación y la encuentra en el perfil y en el listado filtrado', function (): void {
     $perfil = route('organizacion.empleados.asignaciones.index', $this->ana);
-    $form = route('organizacion.empleados.asignaciones.create', $this->ana);
-    $store = route('organizacion.empleados.asignaciones.store', $this->ana);
-    $this->actingAs($this->admin)->get(route('organizacion.index'))
-        ->assertOk()->assertSee('data-panel-open="asignaciones"', false);
-    $this->get(route('organizacion.empleados.show', $this->ana))->assertOk()->assertSee('Asignaciones laborales');
-    $this->get($perfil)->assertOk()->assertSee('Nueva asignación');
-    $this->get($form, ['HX-Request' => 'true', 'HX-Target' => 'asignacion-panel'])
-        ->assertOk()->assertSee('<dialog', false)->assertDontSee('<!DOCTYPE', false);
-    $this->post($store, $this->datos)->assertRedirect($perfil)->assertSessionHasNoErrors();
-    $otroCargo = Cargo::create(['area_id' => $this->area->id, 'nombre' => 'Jefe de taller']);
-    $this->post($store, [...$this->datos, 'cargo_id' => $otroCargo->id])->assertRedirect($perfil)->assertSessionHasNoErrors();
+    $crear = route('organizacion.empleados.asignaciones.create', $this->ana);
+    $this->actingAs($this->admin)->get($perfil)->assertOk()->assertSee('Nueva asignación');
+    $this->get($crear, ['HX-Request' => 'true', 'HX-Target' => 'asignacion-panel'])
+        ->assertOk()->assertSee('<dialog', false)->assertSee('Puesto disponible')->assertDontSee('Supervisor directo');
+    $this->post(route('organizacion.empleados.asignaciones.store', $this->ana), $this->datos)->assertRedirect($perfil)->assertSessionHasNoErrors();
+    $asignacion = $this->ana->asignaciones()->sole();
+    expect($asignacion->puesto_id)->toBe($this->puesto->id)
+        ->and(Schema::hasColumn('asignaciones', 'empresa_id'))->toBeFalse()
+        ->and(Schema::hasColumn('asignaciones', 'supervisor_asignacion_id'))->toBeFalse();
+    $this->get($perfil)->assertOk()->assertSee('Mecánico 01');
+    $this->get(route('organizacion.asignaciones.index', ['empresa' => $this->empresa->id, 'estado' => 'asignados']))
+        ->assertOk()->assertSee('Ana Gómez')->assertDontSee('Luis Gómez');
+});
 
-    $asignacion = $this->ana->asignaciones()->where('cargo_id', $this->cargo->id)->sole();
-    $this->get(route('organizacion.empleados.asignaciones.edit', [$this->ana, $asignacion]))
-        ->assertOk()->assertSee('Editar asignación laboral');
-    $this->get($index.'?estado=asignados', ['HX-Request' => 'true'])->assertOk()
-        ->assertHeader('X-Panel-Fragment', 'true')->assertSee('Ana Gómez')->assertSee('Mecánico')->assertSee('Jefe de taller')->assertDontSee('Luis Mora');
-    $this->get($index.'?estado=sin-asignacion')->assertOk()->assertSee('Luis Mora')->assertDontSee('Ana Gómez');
+test('exige elegir principal o secundaria y conserva la duración como opción independiente', function (): void {
+    $ruta = route('organizacion.empleados.asignaciones.store', $this->ana);
+    $this->actingAs($this->admin)->post($ruta, [...$this->datos, 'principal' => null, 'temporal' => '1', 'fecha_fin' => FechaOperativa::hoy()->addWeek()->toDateString()])
+        ->assertSessionHasErrors(['principal' => 'Selecciona si la asignación es principal o secundaria.']);
+    $this->assertDatabaseCount('asignaciones', 0);
+
+    $fin = FechaOperativa::hoy()->addWeek()->toDateString();
+    $this->post($ruta, [...$this->datos, 'temporal' => '1', 'fecha_fin' => $fin])->assertSessionHasNoErrors();
+    $asignacion = $this->ana->asignaciones()->sole();
+    expect($asignacion->principal)->toBeTrue()->and($asignacion->temporal)->toBeTrue();
 
     $this->patch(route('organizacion.empleados.asignaciones.update', [$this->ana, $asignacion]), [
-        ...$this->datos, 'fecha_fin' => today()->toDateString(), 'activo' => '0',
-    ])->assertRedirect($perfil)->assertSessionHasNoErrors();
-    $this->get($perfil)->assertOk()->assertSee('Histórica')->assertSee('Vigente');
-    $this->post($store, $this->datos)->assertRedirect($perfil)->assertSessionHasNoErrors();
+        'activo' => '1', 'temporal' => '0', 'fecha_fin' => $fin,
+    ])->assertSessionHasErrors('principal');
+    expect($asignacion->refresh()->principal)->toBeTrue()->and($asignacion->temporal)->toBeTrue();
 });
 
-test('se valida la sede, el área habilitada, las fechas y los duplicados corporativos', function (): void {
-    $store = route('organizacion.empleados.asignaciones.store', $this->ana);
-    $sede = $this->empresa->sedes()->create([
-        'nombre' => 'Sede piloto', 'departamento' => 'Magdalena', 'ciudad' => 'Santa Marta', 'direccion' => 'Calle 20',
-    ]);
-    $otraEmpresa = Empresa::create(['razon_social' => 'Otra empresa', 'nit' => '1900000002']);
-    $this->actingAs($this->admin)->post($store, [...$this->datos, 'empresa_id' => $otraEmpresa->id, 'sede_id' => $sede->id])
-        ->assertSessionHasErrors('sede_id');
-    $this->post($store, [...$this->datos, 'sede_id' => $sede->id])->assertSessionHasErrors('cargo_id');
-    $sede->areas()->attach($this->area, ['activo' => true]);
-    $this->post($store, [...$this->datos, 'sede_id' => $sede->id])->assertSessionHasNoErrors();
-    $this->post($store, [...$this->datos, 'fecha_fin' => today()->subDay()->toDateString()])->assertSessionHasErrors('fecha_fin');
-    $this->post($store, $this->datos)->assertSessionHasNoErrors();
-    $this->post($store, $this->datos)->assertSessionHasErrors('cargo_id');
+test('permite varias plazas simultáneas pero solo una principal por empleado y periodo', function (): void {
+    $segundo = Puesto::create(['empresa_id' => $this->empresa->id, 'cargo_id' => $this->cargo->id, 'nombre' => 'Mecánico 02']);
+    $ruta = route('organizacion.empleados.asignaciones.store', $this->ana);
+    $this->actingAs($this->admin)->post($ruta, [...$this->datos, 'principal' => '1'])->assertSessionHasNoErrors();
+    $this->post($ruta, [...$this->datos, 'principal' => '1', 'puesto_id' => $segundo->id])->assertSessionHasErrors('principal');
+    $this->post($ruta, [...$this->datos, 'puesto_id' => $segundo->id, 'principal' => '0'])->assertSessionHasNoErrors();
+    $secundaria = $this->ana->asignaciones()->where('puesto_id', $segundo->id)->sole();
+    expect($secundaria->principal)->toBeFalse()->and($secundaria->temporal)->toBeFalse()->and($secundaria->fecha_fin)->toBeNull();
     $this->assertDatabaseCount('asignaciones', 2);
-    expect(fn () => $this->ana->asignaciones()->create($this->datos))->toThrow(QueryException::class, 'asignaciones_periodo_excl');
+    expect(fn () => DB::transaction(fn () => $this->ana->asignaciones()->create([
+        'puesto_id' => $segundo->id, 'fecha_inicio' => FechaOperativa::hoy()->toDateString(), 'principal' => true,
+    ])))->toThrow(QueryException::class);
 });
 
-test('se comprueba la supervisión, el dueño del registro y los permisos', function (): void {
-    $luis = $this->luis->asignaciones()->create($this->datos);
-    $ana = $this->ana->asignaciones()->create([...$this->datos, 'supervisor_asignacion_id' => $luis->id]);
-    $actualizar = route('organizacion.empleados.asignaciones.update', [$this->luis, $luis]);
-    $this->actingAs($this->admin)->patch($actualizar, [...$this->datos, 'supervisor_asignacion_id' => $ana->id])
-        ->assertSessionHasErrors('supervisor_asignacion_id');
-    $this->patch($actualizar, [...$this->datos, 'supervisor_asignacion_id' => $luis->id])
-        ->assertSessionHasErrors('supervisor_asignacion_id');
-    $this->patch(route('organizacion.empleados.asignaciones.update', [$this->luis, $ana]), $this->datos)->assertNotFound();
-
-    $otroCargo = Cargo::create(['area_id' => $this->area->id, 'nombre' => 'Jefe de taller']);
-    $formulario = route('organizacion.empleados.asignaciones.create', $this->ana);
-    $crear = route('organizacion.empleados.asignaciones.store', $this->ana);
-    $this->post($crear, [
-        ...$this->datos, 'cargo_id' => $otroCargo->id, 'supervisor_asignacion_id' => $luis->id,
-        'fecha_inicio' => today()->subDay()->toDateString(),
-    ])->assertRedirect($formulario)->assertSessionHasErrors('supervisor_asignacion_id');
-    $this->post($crear, [
-        ...$this->datos, 'cargo_id' => $otroCargo->id, 'supervisor_asignacion_id' => $luis->id,
-    ])->assertSessionHasNoErrors();
-
-    $this->ana->update(['activo' => false]);
-    $this->post(route('organizacion.empleados.asignaciones.store', $this->ana), $this->datos)->assertSessionHasErrors('empleado');
-
-    $this->actingAs(User::factory()->create())->get(route('organizacion.empleados.asignaciones.index', $this->luis))
-        ->assertOk()->assertSee('Mecánico')->assertDontSee('Nueva asignación');
-    $this->patch($actualizar, $this->datos)->assertForbidden();
+test('la fecha de inicio sugerida sigue la fecha de Bogotá alrededor de medianoche UTC', function (): void {
+    $this->travelTo(Carbon::parse('2026-12-11 01:05:00', 'UTC'));
+    $this->actingAs($this->admin)->get(route('organizacion.empleados.asignaciones.create', $this->ana), ['HX-Target' => 'asignacion-panel'])
+        ->assertOk()->assertSee('2026-12-10')->assertDontSee('2026-12-11');
+    $this->travelBack();
 });
 
-test('crea una asignación corporativa independiente por cada empresa seleccionada', function (): void {
-    $segunda = Empresa::create(['razon_social' => 'Segunda empresa', 'nit' => '1900000002']);
-    $tercera = Empresa::create(['razon_social' => 'Tercera empresa', 'nit' => '1900000003']);
-    $empresas = [$this->empresa->id, $segunda->id, $tercera->id];
-    $datos = [
-        'varias_empresas' => '1',
-        'empresa_ids' => $empresas,
-        'cargo_id' => $this->cargo->id,
-        'fecha_inicio' => $this->datos['fecha_inicio'],
-        'fecha_fin' => today()->addMonth()->toDateString(),
-        'activo' => '1',
-    ];
+test('un cambio efectivo de tipo conserva el periodo anterior de la asignación', function (): void {
+    $inicio = FechaOperativa::hoy()->subWeek()->toDateString();
+    $cambio = FechaOperativa::hoy()->addDays(2)->toDateString();
+    $registro = $this->ana->asignaciones()->create([...$this->datos, 'fecha_inicio' => $inicio]);
+    $ruta = route('organizacion.empleados.asignaciones.update', [$this->ana, $registro]);
 
-    $store = route('organizacion.empleados.asignaciones.store', $this->ana);
-    $perfil = route('organizacion.empleados.asignaciones.index', $this->ana);
-    $this->actingAs($this->admin)->get(route('organizacion.empleados.asignaciones.create', $this->ana))
-        ->assertOk()->assertSee('name="empresa_ids[]"', false)->assertSee('Asignar el cargo en varias empresas');
-    $this->post($store, $datos)->assertRedirect($perfil)->assertSessionHasNoErrors()
-        ->assertSessionHas('asignacion_status', 'Se registraron 3 asignaciones corporativas.');
+    $datos = ['activo' => '1', 'principal' => '0', 'temporal' => '0'];
+    $this->actingAs($this->admin)->patch($ruta, [...$datos, 'fecha_cambio' => FechaOperativa::hoy()->subDay()->toDateString()])
+        ->assertSessionHasErrors('fecha_cambio');
+    $this->patch($ruta, [...$datos, 'fecha_cambio' => $cambio, 'fecha_fin' => FechaOperativa::hoy()->toDateString()])
+        ->assertSessionHasErrors('fecha_fin');
+    $this->assertDatabaseCount('asignaciones', 1);
 
-    foreach ($empresas as $empresa) {
-        $this->assertDatabaseHas('asignaciones', [
-            'empleado_id' => $this->ana->id,
-            'empresa_id' => $empresa,
-            'cargo_id' => $this->cargo->id,
-            'sede_id' => null,
-            'supervisor_asignacion_id' => null,
-            'fecha_inicio' => $datos['fecha_inicio'],
-            'fecha_fin' => $datos['fecha_fin'],
-            'activo' => true,
-        ]);
-    }
-    $this->assertDatabaseCount('asignaciones', 3);
-
-    $asignacion = $this->ana->asignaciones()->where('empresa_id', $segunda->id)->sole();
-    $editar = route('organizacion.empleados.asignaciones.edit', [$this->ana, $asignacion]);
-    $actualizar = route('organizacion.empleados.asignaciones.update', [$this->ana, $asignacion]);
-    $this->get($editar)->assertOk()->assertDontSee('name="empresa_ids[]"', false);
-    $this->patch($actualizar, $datos)->assertSessionHasErrors('varias_empresas');
-    $this->patch($actualizar, [...$this->datos, 'empresa_id' => $segunda->id, 'activo' => '0'])
-        ->assertRedirect($perfil)->assertSessionHasNoErrors();
-    expect($this->ana->asignaciones()->where('activo', true)->count())->toBe(2);
+    $this->patch($ruta, [...$datos, 'fecha_cambio' => $cambio])->assertSessionHasNoErrors();
+    $anterior = $registro->refresh();
+    $nuevo = $this->ana->asignaciones()->where('id', '<>', $registro->id)->sole();
+    expect($anterior->principal)->toBeTrue()
+        ->and($anterior->fecha_inicio->toDateString())->toBe($inicio)
+        ->and($anterior->fecha_fin->toDateString())->toBe(FechaOperativa::hoy()->addDay()->toDateString())
+        ->and($nuevo->fecha_inicio->toDateString())->toBe($cambio)
+        ->and($nuevo->principal)->toBeFalse()
+        ->and($nuevo->fecha_fin)->toBeNull();
 });
 
-test('si una empresa tiene un duplicado o está inactiva se revierte todo el lote', function (): void {
-    $segunda = Empresa::create(['razon_social' => 'Segunda empresa', 'nit' => '1900000002']);
-    $tercera = Empresa::create(['razon_social' => 'Tercera empresa', 'nit' => '1900000003', 'activa' => false]);
-    $this->ana->asignaciones()->create([...$this->datos, 'empresa_id' => $segunda->id]);
+test('si se retira el área de la sede se conserva la ocupación y se oculta el puesto para altas', function (): void {
+    $sede = $this->empresa->sedes()->create(['nombre' => 'Sede', 'departamento' => 'Magdalena', 'ciudad' => 'Santa Marta', 'direccion' => 'Calle']);
+    $this->puesto->update(['sede_id' => $sede->id]);
+    $sede->areas()->attach($this->area, ['activo' => true]);
+    $this->ana->asignaciones()->create($this->datos);
+    app(SedeConfiguracion::class)->actualizar($sede, ['areas' => [], 'marcas' => []]);
 
-    $store = route('organizacion.empleados.asignaciones.store', $this->ana);
-    $datos = [
-        'varias_empresas' => '1', 'empresa_ids' => [$this->empresa->id, $segunda->id],
-        'cargo_id' => $this->cargo->id, 'fecha_inicio' => $this->datos['fecha_inicio'], 'activo' => '1',
-    ];
-    $this->actingAs($this->admin)->post($store, $datos)->assertSessionHasErrors('cargo_id');
-    $this->post($store, [...$datos, 'empresa_ids' => [$this->empresa->id, $tercera->id]])
-        ->assertSessionHasErrors('empresa_ids');
-    $this->post($store, [...$datos, 'empresa_ids' => []])->assertSessionHasErrors('empresa_ids');
-    $this->post($store, [...$datos, 'empresa_ids' => [$this->empresa->id, $this->empresa->id]])
-        ->assertSessionHasErrors('empresa_ids.0');
-    $this->post($store, [...$datos, 'sede_id' => 1, 'supervisor_asignacion_id' => 1])
-        ->assertSessionHasErrors(['sede_id', 'supervisor_asignacion_id']);
-    $this->assertDatabaseMissing('asignaciones', ['empresa_id' => $this->empresa->id]);
+    $this->actingAs($this->admin)->get(route('organizacion.empleados.asignaciones.create', $this->luis), ['HX-Target' => 'asignacion-panel'])
+        ->assertOk()->assertDontSee($this->puesto->nombre);
+    $this->post(route('organizacion.empleados.asignaciones.store', $this->luis), $this->datos)
+        ->assertSessionHasErrors('puesto_id');
+    $this->get(route('organizacion.empleados.asignaciones.index', $this->ana))->assertOk()->assertSee($this->puesto->nombre);
     $this->assertDatabaseCount('asignaciones', 1);
 });
 
-test('el guardado múltiple aplica el supervisor elegido a cada empresa y rechaza los cruces de empresa', function (): void {
-    $otraEmpresa = Empresa::create(['razon_social' => 'Segunda empresa', 'nit' => '1900000002']);
-    $supervisorPrimera = $this->luis->asignaciones()->create($this->datos);
-    $supervisorSegunda = $this->luis->asignaciones()->create([...$this->datos, 'empresa_id' => $otraEmpresa->id]);
-    $store = route('organizacion.empleados.asignaciones.store', $this->ana);
-    $datos = [
-        'varias_empresas' => '1',
-        'empresa_ids' => [$this->empresa->id, $otraEmpresa->id],
-        'cargo_id' => $this->cargo->id,
-        'fecha_inicio' => $this->datos['fecha_inicio'],
-        'activo' => '1',
-    ];
+test('rechaza periodos superpuestos para empleados diferentes y admite fechas consecutivas', function (): void {
+    $fin = FechaOperativa::hoy()->addWeek();
+    $this->ana->asignaciones()->create([...$this->datos, 'fecha_fin' => $fin->toDateString()]);
+    $ruta = route('organizacion.empleados.asignaciones.store', $this->luis);
+    $this->actingAs($this->admin)->post($ruta, [...$this->datos, 'fecha_inicio' => $fin->toDateString()])
+        ->assertSessionHasErrors('puesto_id');
+    expect(fn () => DB::transaction(fn () => $this->luis->asignaciones()->create([...$this->datos, 'fecha_inicio' => $fin->toDateString()])))
+        ->toThrow(QueryException::class, 'asignaciones_puesto_periodo_excl');
+    $this->post($ruta, [...$this->datos, 'fecha_inicio' => $fin->copy()->addDay()->toDateString()])->assertSessionHasNoErrors();
+    $this->assertDatabaseCount('asignaciones', 2);
+});
 
-    $this->actingAs($this->admin)->post($store, [
-        ...$datos,
-        'supervisores_empresa' => [$otraEmpresa->id => $supervisorPrimera->id],
-    ])->assertSessionHasErrors("supervisores_empresa.{$otraEmpresa->id}");
-    $this->post($store, [
-        ...$datos, 'supervisores_empresa' => [99999 => $supervisorPrimera->id],
-    ])->assertSessionHasErrors('supervisores_empresa');
-    expect($this->ana->asignaciones()->count())->toBe(0);
+test('una plaza temporal exige fecha final y un traslado finaliza el periodo anterior', function (): void {
+    $destino = Puesto::create(['empresa_id' => $this->empresa->id, 'cargo_id' => $this->cargo->id, 'nombre' => 'Mecánico 02']);
+    $anterior = $this->ana->asignaciones()->create([...$this->datos, 'fecha_inicio' => FechaOperativa::hoy()->subWeek()->toDateString(), 'principal' => true]);
+    $ruta = route('organizacion.empleados.asignaciones.store', $this->ana);
+    $this->actingAs($this->admin)->post($ruta, [...$this->datos, 'puesto_id' => $destino->id, 'temporal' => '1'])
+        ->assertSessionHasErrors('fecha_fin');
+    $this->post($ruta, [...$this->datos, 'puesto_id' => $destino->id, 'principal' => '1', 'traslado_desde' => $anterior->id])
+        ->assertSessionHasNoErrors();
+    expect($anterior->refresh()->fecha_fin->toDateString())->toBe(FechaOperativa::hoy()->subDay()->toDateString())
+        ->and($this->ana->asignaciones()->where('puesto_id', $destino->id)->sole()->principal)->toBeTrue();
+});
 
-    $this->post($store, [
-        ...$datos,
-        'supervisores_empresa' => [
-            $this->empresa->id => $supervisorPrimera->id,
-            $otraEmpresa->id => $supervisorSegunda->id,
-        ],
-    ])->assertRedirect(route('organizacion.empleados.asignaciones.index', $this->ana))->assertSessionHasNoErrors();
-
-    expect($this->ana->asignaciones()->pluck('supervisor_asignacion_id', 'empresa_id')->all())->toMatchArray([
-        $this->empresa->id => $supervisorPrimera->id,
-        $otraEmpresa->id => $supervisorSegunda->id,
+test('se conservan las fechas futuras y la baja libera las plazas sin tocar la estructura', function (): void {
+    $actual = $this->ana->asignaciones()->create([
+        ...$this->datos, 'fecha_inicio' => FechaOperativa::hoy()->subWeek()->toDateString(), 'fecha_fin' => FechaOperativa::hoy()->addWeek()->toDateString(),
     ]);
+    $futura = $this->ana->asignaciones()->create([...$this->datos, 'fecha_inicio' => FechaOperativa::hoy()->addWeeks(2)->toDateString()]);
+    expect($futura->estadoEn(FechaOperativa::hoy()->toDateString()))->toBe('Programada');
+    $this->actingAs($this->admin)->patch(route('organizacion.empleados.update', $this->ana), [
+        ...$this->datosEmpleado, 'activo' => '0', 'fecha_salida' => FechaOperativa::hoy()->toDateString(),
+    ])->assertSessionHasNoErrors();
+    expect($actual->refresh()->fecha_fin->toDateString())->toBe(FechaOperativa::hoy()->subDay()->toDateString())
+        ->and($futura->refresh()->activo)->toBeFalse()
+        ->and($this->puesto->refresh()->activo)->toBeTrue()
+        ->and($this->puesto->asignaciones()->count())->toBe(2);
+});
+
+test('un lector consulta asignaciones y el enlace de edición respeta el empleado de la ruta', function (): void {
+    $ocupacion = $this->ana->asignaciones()->create($this->datos);
+    $this->actingAs($this->admin)->get(route('organizacion.empleados.asignaciones.edit', [$this->luis, $ocupacion]))->assertNotFound();
+    $this->actingAs(User::factory()->create())->get(route('organizacion.empleados.asignaciones.index', $this->ana))
+        ->assertOk()->assertSee('Mecánico 01')->assertDontSee('Nueva asignación');
+    $this->post(route('organizacion.empleados.asignaciones.store', $this->luis), $this->datos)->assertForbidden();
 });

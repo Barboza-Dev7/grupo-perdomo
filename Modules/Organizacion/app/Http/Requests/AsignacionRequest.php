@@ -2,8 +2,8 @@
 
 namespace Modules\Organizacion\Http\Requests;
 
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 use Modules\Organizacion\Models\Asignacion;
 
 class AsignacionRequest extends FormRequest
@@ -29,39 +29,37 @@ class AsignacionRequest extends FormRequest
 
         return $asignacion
             ? route('organizacion.empleados.asignaciones.edit', [$empleado, $asignacion])
-            : route('organizacion.empleados.asignaciones.create', $empleado);
+            : route('organizacion.empleados.asignaciones.create', array_filter([
+                'empleado' => $empleado, 'puesto' => $this->input('puesto_id'), 'traslado' => $this->input('traslado_desde'),
+            ], fn ($valor) => $valor instanceof Model || is_scalar($valor)));
     }
 
     public function rules(): array
     {
-        $editando = $this->route('asignacion') instanceof Asignacion;
-        $varias = ! $editando && $this->boolean('varias_empresas');
-        $empresas = $this->input('empresa_ids');
-        $empresas = is_array($empresas) ? array_filter($empresas, fn ($id) => filter_var($id, FILTER_VALIDATE_INT) !== false) : [];
+        $edicion = $this->route('asignacion');
+        $fin = ['nullable', 'date_format:Y-m-d', $edicion
+            ? 'after_or_equal:'.$edicion->fecha_inicio->toDateString()
+            : 'after_or_equal:fecha_inicio'];
 
         return [
-            'varias_empresas' => $editando ? ['prohibited'] : ['sometimes', 'boolean'],
-            'empresa_id' => $varias ? ['prohibited'] : ['required', 'integer', 'min:1'],
-            'empresa_ids' => $varias ? ['required', 'array', 'list', 'min:1'] : ['prohibited'],
-            'empresa_ids.*' => ['required', 'integer', 'min:1', 'distinct'],
-            'sede_id' => $varias ? ['prohibited'] : ['nullable', 'integer', 'min:1'],
-            'cargo_id' => ['required', 'integer', 'min:1'],
-            'supervisor_asignacion_id' => $varias ? ['prohibited'] : ['nullable', 'integer', 'min:1'],
-            'supervisores_empresa' => $varias ? [Rule::array($empresas)] : ['prohibited'],
-            'supervisores_empresa.*' => ['nullable', 'integer', 'min:1'],
-            'fecha_inicio' => ['required', 'date_format:Y-m-d'],
-            'fecha_fin' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:fecha_inicio'],
-            'activo' => ['required', 'boolean'],
+            'puesto_id' => $edicion ? ['prohibited'] : ['required', 'integer', 'min:1'],
+            'traslado_desde' => $edicion ? ['prohibited'] : ['nullable', 'integer', 'min:1'],
+            'fecha_inicio' => $edicion ? ['prohibited'] : ['required', 'date_format:Y-m-d'],
+            'fecha_cambio' => $edicion ? ['nullable', 'date_format:Y-m-d'] : ['prohibited'],
+            'fecha_fin' => $this->boolean('temporal') ? ['required', ...$fin] : $fin,
+            'principal' => ['required', 'boolean'],
+            'temporal' => ['required', 'boolean'],
+            'activo' => $edicion ? ['required', 'boolean'] : ['prohibited'],
         ];
+    }
+
+    public function messages(): array
+    {
+        return ['principal.required' => 'Selecciona si la asignación es principal o secundaria.'];
     }
 
     public function attributes(): array
     {
-        return [
-            'empresa_id' => 'empresa', 'empresa_ids' => 'empresas seleccionadas',
-            'empresa_ids.*' => 'empresa seleccionada', 'sede_id' => 'sede', 'cargo_id' => 'cargo',
-            'supervisor_asignacion_id' => 'supervisor', 'fecha_inicio' => 'fecha de inicio',
-            'fecha_fin' => 'fecha de finalización', 'activo' => 'estado',
-        ];
+        return ['puesto_id' => 'puesto', 'fecha_inicio' => 'fecha de inicio', 'fecha_fin' => 'fecha de finalización', 'fecha_cambio' => 'fecha efectiva del cambio'];
     }
 }

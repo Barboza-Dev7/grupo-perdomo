@@ -16,6 +16,11 @@ class Empresa extends Model
         return $this->hasMany(Sede::class);
     }
 
+    public function puestos(): HasMany
+    {
+        return $this->hasMany(Puesto::class);
+    }
+
     protected function casts(): array
     {
         return [

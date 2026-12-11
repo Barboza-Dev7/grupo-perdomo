@@ -2,8 +2,8 @@
     $stats = [
         ['building', 'Empresas activas', $empresasActivas],
         ['pin', 'Sedes asociadas', $sedesTotal],
-        ['tag', 'Marcas relacionadas', '—'],
-        ['organization', 'Empleados asignados', '—'],
+        ['tag', 'Marcas relacionadas', $marcasRelacionadas],
+        ['organization', 'Empleados asignados', $empleadosAsignados],
     ];
 @endphp
 
@@ -52,7 +52,7 @@
                 <table class="companies-table">
                     <thead>
                         <tr>
-                            @foreach (['Empresa', 'NIT', 'Sedes', 'Estado', 'Acciones'] as $heading)
+                            @foreach (['Empresa', 'NIT', 'Sedes', 'Puestos', 'Estado', 'Acciones'] as $heading)
                                 <th scope="col">{{ $heading }}</th>
                             @endforeach
                         </tr>
@@ -74,6 +74,12 @@
                                 <td>{{ $empresa->nit }}</td>
                                 <td>{{ $empresa->sedes_activas_count }}</td>
                                 <td>
+                                    <a class="employee-profile-link" href="{{ route('organizacion.puestos.index', ['empresa' => $empresa->id]) }}">
+                                        {{ $empresa->puestos_ocupados_count }} de {{ $empresa->puestos_count }} ocupados
+                                    </a>
+                                    <br><a class="employee-profile-link" href="{{ route('organizacion.asignaciones.index', ['empresa' => $empresa->id]) }}">Ver personal</a>
+                                </td>
+                                <td>
                                     <span @class(['companies-status', 'companies-status--inactive' => ! $empresa->activa])>
                                         {{ $empresa->activa ? 'Activa' : 'Inactiva' }}
                                     </span>
@@ -92,7 +98,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="companies-empty">
+                                <td colspan="6" class="companies-empty">
                                     {{ $buscar !== '' || $estado !== '' ? 'No se encontraron empresas con esos filtros.' : 'Todavía no hay empresas registradas.' }}
                                 </td>
                             </tr>
