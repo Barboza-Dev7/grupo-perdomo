@@ -1,3 +1,5 @@
+@php($seccion = $seccion ?? (isset($asignaciones) ? 'asignaciones' : 'general'))
+
 <x-app-layout>
     <x-slot:title>{{ $empleado->nombres }} {{ $empleado->apellidos }}</x-slot:title>
 
@@ -21,12 +23,17 @@
                 </div>
             </div>
             <nav class="site-detail-sections" aria-label="Secciones del perfil">
-                <a href="{{ route('organizacion.empleados.show', $empleado) }}" @unless (isset($asignaciones)) aria-current="page" @endunless>General</a>
-                <a href="{{ route('organizacion.empleados.asignaciones.index', $empleado) }}" @isset($asignaciones) aria-current="page" @endisset>Asignaciones laborales</a>
+                <a href="{{ route('organizacion.empleados.show', $empleado) }}" @if ($seccion === 'general') aria-current="page" @endif>General</a>
+                <a href="{{ route('organizacion.empleados.asignaciones.index', $empleado) }}" @if ($seccion === 'asignaciones') aria-current="page" @endif>Asignaciones laborales</a>
+                @can('update', $empleado)
+                    <a href="{{ route('organizacion.empleados.acceso.show', $empleado) }}" @if ($seccion === 'acceso') aria-current="page" @endif>Acceso al sistema</a>
+                @endcan
             </nav>
         </header>
 
-        @isset($asignaciones)
+        @if ($seccion === 'acceso')
+            @include('organizacion::empleados.acceso')
+        @elseif ($seccion === 'asignaciones')
             @include('organizacion::asignaciones.historial')
         @else
             <section class="site-detail-general" aria-labelledby="employee-general-title">
@@ -38,6 +45,6 @@
                     <div><dt>Correo electrónico</dt><dd>{{ $empleado->correo ?? 'Sin registrar' }}</dd></div>
                 </dl>
             </section>
-        @endisset
+        @endif
     </article>
 </x-app-layout>

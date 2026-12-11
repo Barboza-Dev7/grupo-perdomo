@@ -24,6 +24,7 @@
             ];
             $activeTab = match (true) {
                 request()->routeIs('profile.edit') => 'profile',
+                request()->routeIs('control-acceso.index') => 'control-acceso',
                 request()->routeIs('organizacion.index') => 'organizacion',
                 request()->routeIs('organizacion.empresas.*') => 'empresas',
                 request()->routeIs('organizacion.marcas.*') => 'marcas',
@@ -36,6 +37,14 @@
                 request()->routeIs('organizacion.empleados.*') => 'empleados',
                 default => 'home',
             };
+
+            if ($panelUser->can('administrar-control-acceso')) {
+                $panelTabs['control-acceso'] = [
+                    'label' => 'Control de acceso',
+                    'title' => 'Control de acceso',
+                    'url' => route('control-acceso.index'),
+                ];
+            }
 
             if (\Illuminate\Support\Facades\Route::has('organizacion.index')) {
                 $panelTabs['organizacion'] = [

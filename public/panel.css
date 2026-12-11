@@ -60,6 +60,14 @@
 .panel-sidebar--open .panel-brand > .panel-icon { position: static; margin-inline-start: auto; width: 14px; height: 14px; transform: rotate(90deg); }
 
 .panel-navigation { padding-bottom: 18px; }
+.panel-navigation-heading {
+    padding: 11px 12px 4px;
+    color: var(--brand-border);
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+}
 .panel-navigation ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .panel-nav-item { display: flex; align-items: center; justify-content: center; gap: 13px; width: 100%; min-height: 42px; padding: 7px; border: 0; border-radius: 10px; color: inherit; background: transparent; font: inherit; font-size: .9rem; text-align: start; white-space: nowrap; }
 .panel-sidebar--open .panel-nav-item { justify-content: flex-start; padding-inline: 12px; }

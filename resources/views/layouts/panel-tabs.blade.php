@@ -12,6 +12,7 @@
                     @keydown.delete.prevent="closeTab(id)">
                     <template x-if="id === 'home'"><x-panel-icon name="home" /></template>
                     <template x-if="id === 'profile'"><x-panel-icon name="user" /></template>
+                    <template x-if="id === 'control-acceso'"><x-panel-icon name="shield" /></template>
                     <template x-if="id === 'organizacion'"><x-panel-icon name="organization" /></template>
                     <template x-if="id === 'empresas'"><x-panel-icon name="building" /></template>
                     <template x-if="id === 'marcas'"><x-panel-icon name="tag" /></template>

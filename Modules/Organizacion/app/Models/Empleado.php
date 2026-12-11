@@ -2,8 +2,10 @@
 
 namespace Modules\Organizacion\Models;
 
+use App\Models\User;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['tipo_documento', 'numero_documento', 'nombres', 'apellidos', 'telefono', 'correo', 'foto', 'activo'])]
@@ -16,6 +18,16 @@ class Empleado extends Model
     public function nombreCompleto(): string
     {
         return $this->nombres.' '.$this->apellidos;
+    }
+
+    public function usuario(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function eventosAcceso(): HasMany
+    {
+        return $this->hasMany(EmpleadoAccesoEvento::class);
     }
 
     public function asignaciones(): HasMany

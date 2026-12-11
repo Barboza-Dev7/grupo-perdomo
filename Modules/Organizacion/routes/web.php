@@ -7,6 +7,7 @@ use Modules\Organizacion\Http\Controllers\AreaController;
 use Modules\Organizacion\Http\Controllers\AsignacionController;
 use Modules\Organizacion\Http\Controllers\CargoController;
 use Modules\Organizacion\Http\Controllers\DepartamentoController;
+use Modules\Organizacion\Http\Controllers\EmpleadoAccesoController;
 use Modules\Organizacion\Http\Controllers\EmpleadoController;
 use Modules\Organizacion\Http\Controllers\EmpresaController;
 use Modules\Organizacion\Http\Controllers\MarcaController;
@@ -71,6 +72,13 @@ Route::prefix('organizacion')->name('organizacion.')->middleware(['web', 'auth',
         ->only(['index', 'create', 'store', 'edit', 'update']);
 
     Route::get('empleados/{empleado}', [AsignacionController::class, 'perfil'])->name('empleados.show');
+    Route::prefix('empleados/{empleado}/acceso')->name('empleados.acceso.')->group(function (): void {
+        Route::get('/', [EmpleadoAccesoController::class, 'show'])->name('show');
+        Route::post('/', [EmpleadoAccesoController::class, 'store'])->name('store');
+        Route::post('vincular', [EmpleadoAccesoController::class, 'link'])->name('link');
+        Route::patch('reactivar', [EmpleadoAccesoController::class, 'reactivate'])->name('reactivate');
+        Route::delete('/', [EmpleadoAccesoController::class, 'destroy'])->name('destroy');
+    });
     Route::get('asignaciones', [AsignacionController::class, 'index'])->name('asignaciones.index');
     Route::get('organigrama', [OrganigramaController::class, 'index'])->name('organigrama.index');
     Route::post('puestos/vista-previa', [PuestoController::class, 'preview'])->name('puestos.preview');

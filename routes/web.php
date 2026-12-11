@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ControlAccesoController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Responses\PanelPage;
 use Illuminate\Http\Request;
@@ -12,6 +13,10 @@ Route::get('/', function () {
 Route::get('/dashboard', function (Request $request) {
     return PanelPage::render($request, 'dashboard', 'dashboard-content');
 })->middleware(['auth', 'verified'])->name('dashboard');
+
+Route::get('/control-acceso', ControlAccesoController::class)
+    ->middleware(['auth', 'verified', 'can:administrar-control-acceso'])
+    ->name('control-acceso.index');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

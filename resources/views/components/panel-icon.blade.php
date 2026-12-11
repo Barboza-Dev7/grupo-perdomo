@@ -51,6 +51,21 @@
         @case('user')
             <circle cx="12" cy="7" r="4"/><path d="M4 22v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2"/>
             @break
+        @case('key')
+            <circle cx="15.5" cy="8.5" r="4.5"/><path d="m12.2 11.8-8.7 8.7H2v-3l2-2h2v-2l4-4m6.5-2h.01"/>
+            @break
+        @case('lock')
+            <rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 1 1 8 0v4m-4 4v2"/>
+            @break
+        @case('monitor')
+            <rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/>
+            @break
+        @case('history')
+            <path d="M3 12a9 9 0 1 1 2.6 6.4M3 6v6h6m3-4v5l3 2"/>
+            @break
+        @case('shield')
+            <path d="M12 2 20 5v6c0 5-3.5 8.5-8 11-4.5-2.5-8-6-8-11V5l8-3Z"/><path d="M12 7v5m0 4h.01"/>
+            @break
         @case('close')
             <path d="m6 6 12 12M18 6 6 18"/>
             @break
