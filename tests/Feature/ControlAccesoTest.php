@@ -35,5 +35,5 @@ test('la portada se sirve como fragmento y muestra los indicadores de acceso exi
     $respuesta = $this->actingAs($admin)->get(route('control-acceso.index'), ['HX-Request' => 'true'])
         ->assertOk()->assertHeader('X-Panel-Fragment', 'true')->assertDontSee('<html', false);
 
-    expect(array_column($respuesta->viewData('stats'), 2))->toBe([2, 1, 1, 1]);
+    expect(array_column($respuesta->viewData('stats'), 2))->toBe([1, 1, 1, 1]);
 });

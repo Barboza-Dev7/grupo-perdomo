@@ -84,7 +84,7 @@ test('un usuario sin rol admin puede consultar pero no administrar areas ni depa
     $departamento = $area->departamentos()->create(['nombre' => 'Taller', 'activo' => true]);
     $datos = ['nombre' => 'Intento de cambio', 'activo' => '1'];
 
-    $this->actingAs(User::factory()->create())
+    $this->actingAs(lectorOrganizacion('areas.view'))
         ->get(route('organizacion.areas.index', ['area' => $area->id]))
         ->assertOk()
         ->assertSee('Taller')

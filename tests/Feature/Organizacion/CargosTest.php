@@ -84,7 +84,7 @@ test('solo un administrador puede escribir cargos', function (): void {
     $cargo = Cargo::create(['area_id' => $area->id, 'nombre' => 'Mecánico']);
     $datos = ['area_id' => $area->id, 'nombre' => 'Otro cargo', 'activo' => '1'];
 
-    $this->actingAs(User::factory()->create())->get(route('organizacion.cargos.index'))
+    $this->actingAs(lectorOrganizacion('cargos.view'))->get(route('organizacion.cargos.index'))
         ->assertOk()->assertSee('Mecánico')->assertDontSee('Nuevo cargo')->assertDontSee('Editar Mecánico');
     $this->get(route('organizacion.cargos.create'))->assertForbidden();
     $this->get(route('organizacion.cargos.edit', $cargo))->assertForbidden();

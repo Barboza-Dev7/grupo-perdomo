@@ -33,7 +33,8 @@ class EmpleadoController
         $estado = $request->query('estado');
         $estado = in_array($estado, ['activo', 'inactivo'], true) ? $estado : '';
 
-        $empleados = Empleado::query()
+        $visibles = app(\App\Support\AccesoPorAlcance::class)->empleados($request->user());
+        $empleados = (clone $visibles)
             ->when($buscar !== '', function (Builder $query) use ($buscar): void {
                 foreach (explode(' ', $buscar) as $termino) {
                     $patron = '%'.$termino.'%';
@@ -52,8 +53,8 @@ class EmpleadoController
 
         return PanelPage::render($request, 'organizacion::empleados.index', 'organizacion::empleados.content', [
             'empleados' => $empleados,
-            'empleadosTotal' => Empleado::query()->count(),
-            'empleadosActivos' => Empleado::query()->where('activo', true)->count(),
+            'empleadosTotal' => (clone $visibles)->count(),
+            'empleadosActivos' => (clone $visibles)->where('activo', true)->count(),
             'buscar' => $buscar,
             'estado' => $estado,
         ]);

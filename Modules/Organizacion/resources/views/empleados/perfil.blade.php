@@ -24,7 +24,9 @@
             </div>
             <nav class="site-detail-sections" aria-label="Secciones del perfil">
                 <a href="{{ route('organizacion.empleados.show', $empleado) }}" @if ($seccion === 'general') aria-current="page" @endif>General</a>
+                @can('organization.asignaciones.view')
                 <a href="{{ route('organizacion.empleados.asignaciones.index', $empleado) }}" @if ($seccion === 'asignaciones') aria-current="page" @endif>Asignaciones laborales</a>
+                @endcan
                 @can('update', $empleado)
                     <a href="{{ route('organizacion.empleados.acceso.show', $empleado) }}" @if ($seccion === 'acceso') aria-current="page" @endif>Acceso al sistema</a>
                 @endcan

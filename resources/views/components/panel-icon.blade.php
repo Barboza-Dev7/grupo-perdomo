@@ -51,6 +51,15 @@
         @case('user')
             <circle cx="12" cy="7" r="4"/><path d="M4 22v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2"/>
             @break
+        @case('user-check')
+            <circle cx="8" cy="6" r="3"/><path d="M2 20v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3m1-10 2 2 5-5"/>
+            @break
+        @case('user-blocked')
+            <circle cx="8" cy="6" r="3"/><path d="M2 20v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3m2-8 5 5m0-5-5 5"/>
+            @break
+        @case('unlink')
+            <path d="m3 3 18 18m-8-4-2 2a4 4 0 0 1-6-6l2-2m4-4 2-2a4 4 0 0 1 6 6l-2 2"/>
+            @break
         @case('key')
             <circle cx="15.5" cy="8.5" r="4.5"/><path d="m12.2 11.8-8.7 8.7H2v-3l2-2h2v-2l4-4m6.5-2h.01"/>
             @break

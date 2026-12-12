@@ -86,7 +86,7 @@ test('un usuario sin rol admin puede consultar pero no modificar sedes', functio
     ];
     $sede = Sede::create($datos);
 
-    $this->actingAs(User::factory()->create())->get(route('organizacion.sedes.index'))
+    $this->actingAs(lectorOrganizacion('sedes.view', 'sedes.view_personal'))->get(route('organizacion.sedes.index'))
         ->assertOk()
         ->assertSee('Sede central')
         ->assertDontSee('Nueva sede');
@@ -107,7 +107,7 @@ test('la ficha individual muestra los datos de la sede y enlaza Personal', funct
         'activo' => false,
     ]);
 
-    $this->actingAs(User::factory()->create())
+    $this->actingAs(lectorOrganizacion('sedes.view', 'sedes.view_personal'))
         ->get(route('organizacion.sedes.index'))
         ->assertOk()
         ->assertSee(route('organizacion.sedes.show', $sede));

@@ -67,7 +67,7 @@ test('la foto se sirve a usuarios autenticados desde el registro del empleado', 
     $sinFoto = Empleado::create([...$this->datos, 'numero_documento' => '001235']);
 
     $this->get(route('organizacion.empleados.foto', $empleado))->assertRedirect(route('login'));
-    $this->actingAs(User::factory()->create())->get(route('organizacion.empleados.foto', $empleado))
+    $this->actingAs(lectorOrganizacion('empleados.view'))->get(route('organizacion.empleados.foto', $empleado))
         ->assertOk()->assertHeader('Content-Type', 'image/png')->assertHeader('X-Content-Type-Options', 'nosniff');
     $this->get(route('organizacion.empleados.foto', $sinFoto))->assertNotFound();
 });

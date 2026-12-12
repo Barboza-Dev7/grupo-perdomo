@@ -20,7 +20,7 @@ use Modules\Organizacion\Models\Empresa;
 use Modules\Organizacion\Models\Marca;
 use Modules\Organizacion\Models\Sede;
 
-Route::prefix('organizacion')->name('organizacion.')->middleware(['web', 'auth', 'verified'])->group(function (): void {
+Route::prefix('organizacion')->name('organizacion.')->middleware(['web', 'auth', 'verified', \App\Http\Middleware\AutorizarAccion::class])->group(function (): void {
     Route::get('/', function (Request $request) {
         return PanelPage::render($request, 'organizacion::index', 'organizacion::content', [
             'empleadosTotal' => Empleado::query()->count(),

@@ -26,7 +26,7 @@ beforeEach(function (): void {
 test('el organigrama trae puestos vacantes y mantiene el enlace incluso con supervisor provisional', function (): void {
     $this->persona->asignaciones()->create(['puesto_id' => $this->tecnico->id, 'fecha_inicio' => $this->hoy]);
     $this->suplente->asignaciones()->create(['puesto_id' => $this->coordinacion->id, 'fecha_inicio' => $this->hoy]);
-    $this->actingAs(User::factory()->create())->get(route('organizacion.index'))
+    $this->actingAs(lectorOrganizacion('organigrama.view', 'puestos.view'))->get(route('organizacion.index'))
         ->assertOk()->assertSee('data-panel-open="puestos"', false);
     $respuesta = $this->get(route('organizacion.organigrama.index'), ['HX-Request' => 'true'])
         ->assertOk()->assertHeader('X-Panel-Fragment', 'true');
@@ -51,7 +51,7 @@ test('entrega las marcas activas por sede sin mezclar el alcance de un puesto de
     $otraSede->marcas()->attach($uma, ['activo' => true]);
     $grupo = Puesto::create(['nombre' => 'Gerencia', 'cobertura' => 'grupo', 'cargo_id' => $this->coordinacion->cargo_id]);
 
-    $datos = $this->actingAs(User::factory()->create())->get(route('organizacion.organigrama.index'))->assertOk()->viewData('organigrama');
+    $datos = $this->actingAs(lectorOrganizacion('organigrama.view', 'puestos.view'))->get(route('organizacion.organigrama.index'))->assertOk()->viewData('organigrama');
     $nodo = collect($datos['nodos'])->firstWhere('id', (string) $grupo->id);
     expect($nodo['sedes'])->toEqualCanonicalizing([(string) $sede->id, (string) $otraSede->id])
         ->and($datos['catalogos']['marcasPorSede'][$sede->id])->toBe([(string) $hero->id])
@@ -93,5 +93,5 @@ test('el organigrama exige sesión y representa la ausencia de puestos', functio
     Puesto::query()->whereKey([$this->tecnico->id])->delete();
     $this->jefatura->delete();
     $this->coordinacion->delete();
-    $this->actingAs(User::factory()->create())->get($ruta)->assertOk()->assertSee('No hay puestos registrados');
+    $this->actingAs(lectorOrganizacion('organigrama.view', 'puestos.view'))->get($ruta)->assertOk()->assertSee('No hay puestos registrados');
 });

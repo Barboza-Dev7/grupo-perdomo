@@ -90,7 +90,7 @@ test('rechaza catalogos inactivos y conserva su asociacion cuando se guarda otra
 });
 
 test('un usuario sin rol admin consulta la configuracion sin poder cambiarla', function (): void {
-    $this->actingAs(User::factory()->create())
+    $this->actingAs(lectorOrganizacion('sedes.view'))
         ->get(route('organizacion.sedes.configuracion', $this->sede))
         ->assertOk()
         ->assertSee('Posventa')

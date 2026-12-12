@@ -69,7 +69,7 @@ test('el conteo coincide con el listado de puestos activos que cubren la empresa
     $empleado = Empleado::create(['tipo_documento' => 'CC', 'numero_documento' => '123', 'nombres' => 'Ana', 'apellidos' => 'Díaz']);
     $empleado->asignaciones()->create(['puesto_id' => $grupo->id, 'fecha_inicio' => FechaOperativa::hoy()->toDateString()]);
 
-    $respuesta = $this->actingAs(User::factory()->create())->get(route('organizacion.empresas.index'))->assertOk();
+    $respuesta = $this->actingAs(lectorOrganizacion('empresas.view', 'puestos.view'))->get(route('organizacion.empresas.index'))->assertOk();
     $empresas = $respuesta->viewData('empresas')->keyBy('id');
     expect((int) $empresas[$empresa->id]->puestos_count)->toBe(2)->and((int) $empresas[$empresa->id]->puestos_ocupados_count)->toBe(1)
         ->and((int) $empresas[$otra->id]->puestos_count)->toBe(1);
@@ -103,7 +103,7 @@ test('un usuario sin rol admin puede consultar pero no modificar empresas', func
     $empresa = Empresa::create(['razon_social' => 'Empresa existente', 'nit' => '1000000001', 'activa' => true]);
     $datos = ['razon_social' => 'Intento de cambio', 'nit' => '1000000002', 'activa' => '1'];
 
-    $this->actingAs(User::factory()->create())
+    $this->actingAs(lectorOrganizacion('empresas.view'))
         ->get(route('organizacion.empresas.index'))
         ->assertOk()
         ->assertSee('Empresa existente')

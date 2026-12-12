@@ -1,5 +1,5 @@
 @php
-    $puedeConfigurar = auth()->user()->can('update', $sede);
+    $puedeConfigurar = auth()->user()->can('organization.sedes.configure', $sede);
     $presentada = old('configuracion_presentada') === '1';
     $seleccion = [];
     $nombres = [];

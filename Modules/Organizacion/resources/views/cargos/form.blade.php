@@ -114,6 +114,11 @@
                     <button class="companies-primary" type="submit">{{ $editing ? 'Guardar cambios' : 'Crear cargo' }}</button>
                 </div>
             </form>
+            @if ($editing && auth()->user()->can('access.roles.view'))
+                <div class="user-admin-card"><h2>Roles predeterminados</h2>
+                <p>{{ $cargo->rolesPredeterminados->map(fn ($rol) => $rol->nombre ?? $rol->name)->join(', ') ?: 'Sin roles predeterminados' }}</p>
+                <a class="companies-control" href="{{ route('control-acceso.roles.index') }}">Consultar roles</a></div>
+            @endif
         @endif
     </section>
 </x-app-layout>

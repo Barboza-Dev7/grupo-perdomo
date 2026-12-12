@@ -25,13 +25,14 @@
         <p>Administra la estructura empresarial de Grupo Perdomo.</p>
     </header>
 
-    @include('organizacion::stats', ['statsLabel' => 'Resumen de organización'])
+    @if(auth()->user()->hasRole('admin')) @include('organizacion::stats', ['statsLabel' => 'Resumen de organización']) @endif
 
     <h2>Estructura empresarial</h2>
     <ul class="organization-sections">
         @foreach ($sections as $section)
             @php([$icon, $label, $description] = $section)
             @php($tab = $section[3] ?? ['building' => 'empresas', 'tag' => 'marcas', 'pin' => 'sedes', 'layers' => 'areas', 'briefcase' => 'cargos', 'organization' => 'empleados'][$icon] ?? null)
+            @continue(! auth()->user()->hasRole('admin') && ! ($tab === 'empresas' ? app(\App\Support\AccesoPorAlcance::class)->empresas(auth()->user(),'organization.empresas.view')->exists() : (in_array($tab, ['sedes', 'empleados'], true) ? isset(app(\App\Support\AccesoPorAlcance::class)->alcances(auth()->user())['organization.'.$tab.'.view']) : app(\App\Support\AccesoPorAlcance::class)->permite(auth()->user(), 'organization.'.$tab.'.view'))))
             <li @class(['organization-section-wide' => $tab === 'organigrama'])>
                 @if ($tab !== null)
                     <a class="organization-section" href="{{ route('organizacion.'.$tab.'.index') }}" data-panel-open="{{ $tab }}">

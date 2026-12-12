@@ -98,7 +98,7 @@ test('solo un administrador modifica empleados y se validan los campos del regis
         'activo' => '1',
     ];
     $empleado = Empleado::create($datos);
-    $this->actingAs(User::factory()->create())->get(route('organizacion.empleados.index'))
+    $this->actingAs(lectorOrganizacion('empleados.view'))->get(route('organizacion.empleados.index'))
         ->assertOk()->assertSee('Ana Gómez')->assertDontSee('Nuevo empleado')->assertDontSee('Editar a Ana Gómez');
     $this->get(route('organizacion.empleados.create'))->assertForbidden();
     $this->get(route('organizacion.empleados.edit', $empleado))->assertForbidden();

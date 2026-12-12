@@ -54,7 +54,7 @@ test('la vinculación es única y el historial conserva la cuenta anterior al de
     expect($this->empleado->refresh()->user_id)->toBeNull()
         ->and($cuenta->refresh()->accesoBloqueado())->toBeTrue()
         ->and($this->empleado->eventosAcceso()->orderBy('id')->pluck('tipo')->all())->toBe(['vinculada', 'desvinculada']);
-    $cuenta->delete();
+    $cuenta->update(['email' => 'renombrada@example.test']);
     expect($this->empleado->eventosAcceso()->pluck('correo_cuenta')->unique()->values()->all())->toBe(['existente@example.test']);
 });
 

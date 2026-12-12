@@ -97,6 +97,26 @@ final class CoberturaPuesto
         return ['empresas' => array_map('strval', $empresas), 'sedes' => array_values(array_map('strval', $sedes))];
     }
 
+    public function interseccion(?array $aprobado, ?array $actual): ?array
+    {
+        if ($aprobado === null || $actual === null) {
+            return $aprobado ?? $actual;
+        }
+
+        $resultado = [];
+        foreach (array_intersect_key($aprobado, $actual) as $empresa => $sedes) {
+            $vigentes = $actual[$empresa];
+            $comunes = $sedes === null || $vigentes === null
+                ? ($sedes ?? $vigentes)
+                : array_values(array_intersect($sedes, $vigentes));
+            if ($comunes !== []) {
+                $resultado[$empresa] = $comunes;
+            }
+        }
+
+        return $resultado;
+    }
+
     public function contiene(?array $superior, ?array $subordinado): bool
     {
         if ($superior === null) {

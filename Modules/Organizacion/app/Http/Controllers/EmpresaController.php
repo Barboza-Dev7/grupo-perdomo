@@ -3,6 +3,7 @@
 namespace Modules\Organizacion\Http\Controllers;
 
 use App\Http\Responses\PanelPage;
+use App\Support\AccesoPorAlcance;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
@@ -37,7 +38,10 @@ class EmpresaController
 
         $hoy = FechaOperativa::hoy()->toDateString();
         $cobertura = Puesto::query()->cubreEmpresa(DB::raw('empresas.id'))->where('puestos.activo', true)->selectRaw('count(*)');
-        $empresas = Empresa::query()
+        $acceso = app(AccesoPorAlcance::class);
+        $visibles = $acceso->empresas($request->user(), 'organization.empresas.view');
+        $general = $acceso->permite($request->user(), 'organization.empresas.view');
+        $empresas = (clone $visibles)
             ->withCount(['sedes as sedes_activas_count' => fn (Builder $query) => $query->where('activo', true)])
             ->addSelect([
                 'puestos_count' => clone $cobertura,
@@ -66,10 +70,10 @@ class EmpresaController
 
         return PanelPage::render($request, 'organizacion::empresas.index', 'organizacion::empresas.content', [
             'empresas' => $empresas,
-            'empresasActivas' => Empresa::query()->where('activa', true)->count(),
-            'sedesTotal' => Sede::query()->count(),
-            'marcasRelacionadas' => DB::table('sede_marca')->where('activo', true)->distinct()->count('marca_id'),
-            'empleadosAsignados' => Empleado::query()->whereHas('asignaciones', fn ($query) => $query->vigentesConEmpleadoActivo(FechaOperativa::hoy()->toDateString()))->count(),
+            'empresasActivas' => (clone $visibles)->where('activa', true)->count(),
+            'sedesTotal' => Sede::query()->whereIn('empresa_id', (clone $visibles)->select('id'))->count(),
+            'marcasRelacionadas' => DB::table('sede_marca')->whereIn('sede_id', Sede::query()->whereIn('empresa_id', (clone $visibles)->select('id'))->select('id'))->where('activo', true)->distinct()->count('marca_id'),
+            'empleadosAsignados' => $general ? Empleado::query()->whereHas('asignaciones', fn ($query) => $query->vigentesConEmpleadoActivo(FechaOperativa::hoy()->toDateString()))->count() : '—',
             'buscar' => $search,
             'estado' => $estado,
         ]);

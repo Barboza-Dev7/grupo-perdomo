@@ -85,7 +85,7 @@ test('la foto se sirve solo a usuarios autenticados y desde su sede', function (
 
     $this->get(route('organizacion.sedes.foto', $sede))->assertRedirect(route('login'));
 
-    $this->actingAs(User::factory()->create())
+    $this->actingAs(lectorOrganizacion('sedes.view'))
         ->get(route('organizacion.sedes.foto', $sede))
         ->assertOk()
         ->assertHeader('Content-Type', 'image/png')

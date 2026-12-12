@@ -72,7 +72,7 @@ test('protege plazas ocupadas y conserva las autorizaciones de Organización', f
     $ruta = route('organizacion.puestos.update', $puesto);
     $this->actingAs($this->admin)->patch($ruta, [...$this->datos, 'activo' => '0'])->assertSessionHasErrors('activo');
     $this->patch($ruta, [...$this->datos, 'empresa_id' => $this->otra->id])->assertSessionHasErrors('empresa_id');
-    $this->actingAs(User::factory()->create())->get(route('organizacion.puestos.index'))->assertOk()->assertSee('Mecánico')->assertDontSee('Nuevo puesto');
+    $this->actingAs(lectorOrganizacion('puestos.view'))->get(route('organizacion.puestos.index'))->assertOk()->assertSee('Mecánico')->assertDontSee('Nuevo puesto');
     $this->patch($ruta, $this->datos)->assertForbidden();
 });
 

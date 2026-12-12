@@ -3,42 +3,40 @@
 namespace Modules\Organizacion\Support;
 
 use App\Models\User;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\UniqueConstraintViolationException;
+use App\Support\GestionCuenta;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Modules\Organizacion\Models\Empleado;
 
 final class AccesoEmpleado
 {
-    public function crear(Empleado $empleado, array $datos): void
+    public function __construct(private readonly GestionCuenta $cuentas) {}
+
+    public function crear(Empleado $empleado, array $datos): User
     {
-        try {
-            DB::transaction(function () use ($empleado, $datos): void {
-                $registro = Empleado::query()->lockForUpdate()->findOrFail($empleado->id);
-                $this->validarVinculo($registro);
+        return DB::transaction(function () use ($empleado, $datos): User {
+            $registro = Empleado::query()->lockForUpdate()->findOrFail($empleado->id);
+            $this->validarVinculo($registro);
+            $usuario = $this->cuentas->crear($datos + ['name' => $registro->nombreCompleto()]);
+            $this->vincularCuenta($registro, $usuario, 'creada');
 
-                if ($this->cuentasPorCorreo($datos['email'])->exists()) {
-                    throw ValidationException::withMessages(['email' => 'Ya existe una cuenta con ese correo. Usa Vincular usuario existente.']);
-                }
+            return $usuario;
+        });
+    }
 
-                $usuario = User::create([
-                    'name' => $registro->nombreCompleto(),
-                    'email' => $datos['email'],
-                    'password' => $datos['password'],
-                ]);
-
-                $this->vincularCuenta($registro, $usuario, 'creada');
-            });
-        } catch (UniqueConstraintViolationException $exception) {
-            if (! str_contains($exception->getMessage(), 'users_email_unique')) {
-                throw $exception;
+    public function vincularUsuario(Empleado $empleado, User $usuario): void
+    {
+        DB::transaction(function () use ($empleado, $usuario): void {
+            $registro = Empleado::query()->lockForUpdate()->findOrFail($empleado->id);
+            $this->validarVinculo($registro);
+            $cuenta = User::query()->lockForUpdate()->findOrFail($usuario->id);
+            if ($cuenta->empleado()->exists()) {
+                throw ValidationException::withMessages(['cuenta' => 'Esta cuenta ya está vinculada a un empleado.']);
             }
 
-            throw ValidationException::withMessages(['email' => 'Ya existe una cuenta con ese correo. Usa Vincular usuario existente.']);
-        }
+            $this->vincularCuenta($registro, $cuenta, 'vinculada');
+        });
     }
 
     public function vincular(Empleado $empleado, string $correo): void
@@ -46,7 +44,7 @@ final class AccesoEmpleado
         DB::transaction(function () use ($empleado, $correo): void {
             $registro = Empleado::query()->lockForUpdate()->findOrFail($empleado->id);
             $this->validarVinculo($registro);
-            $cuentas = $this->cuentasPorCorreo($correo)->orderBy('id')->limit(2)->lockForUpdate()->get();
+            $cuentas = $this->cuentas->porCorreo($correo)->orderBy('id')->limit(2)->lockForUpdate()->get();
 
             if ($cuentas->count() !== 1) {
                 throw ValidationException::withMessages(['email' => 'El correo debe identificar una única cuenta existente.']);
@@ -66,7 +64,9 @@ final class AccesoEmpleado
         DB::transaction(function () use ($empleado): void {
             $registro = Empleado::query()->lockForUpdate()->findOrFail($empleado->id);
             $usuario = $this->cuentaVinculada($registro);
-            $this->bloquear($usuario);
+            $this->cuentas->bloquear($usuario, 'Cuenta desvinculada del empleado.');
+            \App\Models\Autorizacion::where('user_id',$usuario->id)->whereNull('revocada_en')
+                ->update(['revocada_en'=>now(),'revocada_por'=>Auth::id()]);
             $registro->usuario()->dissociate();
             $registro->save();
             $this->registrar($registro, $usuario, 'desvinculada');
@@ -82,9 +82,7 @@ final class AccesoEmpleado
             }
 
             $usuario = $this->cuentaVinculada($registro);
-            if ($usuario->accesoBloqueado()) {
-                $usuario->acceso_bloqueado_en = null;
-                $usuario->save();
+            if ($this->cuentas->habilitar($usuario)) {
                 $this->registrar($registro, $usuario, 'reactivada');
             }
         });
@@ -94,22 +92,8 @@ final class AccesoEmpleado
     public function bloquearPorBaja(Empleado $empleado): void
     {
         $usuario = $empleado->usuario()->lockForUpdate()->first();
-        if ($usuario !== null && ! $usuario->accesoBloqueado()) {
-            $this->bloquear($usuario);
+        if ($usuario !== null && $this->cuentas->bloquear($usuario, 'Baja del empleado.')) {
             $this->registrar($empleado, $usuario, 'bloqueada_por_baja');
-        }
-    }
-
-    private function bloquear(User $usuario): void
-    {
-        $usuario->acceso_bloqueado_en ??= now();
-        $usuario->version_acceso = (int) $usuario->version_acceso + 1;
-        $usuario->setRememberToken(Str::random(60));
-        $usuario->save();
-
-        if (config('session.driver') === 'database') {
-            DB::connection(config('session.connection'))->table(config('session.table'))
-                ->where('user_id', $usuario->id)->delete();
         }
     }
 
@@ -122,6 +106,10 @@ final class AccesoEmpleado
 
     private function vincularCuenta(Empleado $empleado, User $usuario, string $tipo): void
     {
+        if ($usuario->hasRole('admin', 'web')) {
+            throw ValidationException::withMessages(['cuenta' => 'La cuenta de administración del sistema no se puede vincular a un empleado.']);
+        }
+
         $empleado->usuario()->associate($usuario);
         $empleado->save();
         $this->registrar($empleado, $usuario, $tipo);
@@ -131,11 +119,6 @@ final class AccesoEmpleado
     {
         return $empleado->usuario()->lockForUpdate()->first()
             ?? throw ValidationException::withMessages(['cuenta' => 'El empleado no tiene una cuenta vinculada.']);
-    }
-
-    private function cuentasPorCorreo(string $correo): Builder
-    {
-        return User::query()->whereRaw('LOWER(email) = ?', [$correo]);
     }
 
     private function registrar(Empleado $empleado, User $usuario, string $tipo): void

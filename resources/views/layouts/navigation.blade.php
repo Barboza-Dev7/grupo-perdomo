@@ -36,7 +36,7 @@
             @if (isset($panelTabs['control-acceso']))
                 <li>
                     <a class="panel-nav-item" href="{{ $panelTabs['control-acceso']['url'] }}" data-panel-open="control-acceso"
-                        :aria-current="active === 'control-acceso' ? 'page' : null" aria-label="Control de acceso" title="Control de acceso"
+                        :aria-current="['control-acceso', 'usuarios', 'permisos', 'roles', 'autorizaciones', 'sesiones', 'actividad'].includes(active) ? 'page' : null" aria-label="Control de acceso" title="Control de acceso"
                         @if (request()->routeIs('control-acceso.*')) aria-current="page" @endif>
                         <x-panel-icon name="shield" />
                         <span class="panel-nav-label">Control de acceso</span>

@@ -17,6 +17,7 @@ test('users can authenticate using the login screen', function () {
     ]);
 
     $this->assertAuthenticated();
+    expect($user->refresh()->ultimo_acceso_en)->not->toBeNull();
     $response->assertRedirect(route('dashboard', absolute: false));
 });
 

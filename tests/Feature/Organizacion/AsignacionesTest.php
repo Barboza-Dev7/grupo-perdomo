@@ -197,7 +197,7 @@ test('un puesto sin base necesita al menos una empresa activa de su cobertura pa
 test('un lector consulta asignaciones y el enlace de edición respeta el empleado de la ruta', function (): void {
     $ocupacion = $this->ana->asignaciones()->create($this->datos);
     $this->actingAs($this->admin)->get(route('organizacion.empleados.asignaciones.edit', [$this->luis, $ocupacion]))->assertNotFound();
-    $this->actingAs(User::factory()->create())->get(route('organizacion.empleados.asignaciones.index', $this->ana))
+    $this->actingAs(lectorOrganizacion('asignaciones.view'))->get(route('organizacion.empleados.asignaciones.index', $this->ana))
         ->assertOk()->assertSee('Mecánico 01')->assertDontSee('Nueva asignación');
     $this->post(route('organizacion.empleados.asignaciones.store', $this->luis), $this->datos)->assertForbidden();
 });

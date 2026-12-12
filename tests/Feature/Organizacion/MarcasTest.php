@@ -73,7 +73,7 @@ test('un usuario sin rol admin no puede crear ni editar marcas', function (): vo
     $marca = Marca::create(['nombre' => 'Marca existente', 'activo' => true]);
     $data = ['nombre' => 'Otro nombre', 'activo' => '1'];
 
-    $this->actingAs(User::factory()->create())
+    $this->actingAs(lectorOrganizacion('marcas.view'))
         ->get(route('organizacion.marcas.index'))
         ->assertOk()
         ->assertDontSee('Nueva marca');

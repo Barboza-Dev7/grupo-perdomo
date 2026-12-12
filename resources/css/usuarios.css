@@ -1,0 +1,41 @@
+.user-admin-path { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; color: var(--brand-slate); font-size: .88rem; }
+.user-admin-path a:hover, .user-admin-path a:focus-visible { color: var(--brand-primary-hover); text-decoration: underline; }
+.user-admin-back.companies-primary { margin-inline-start: auto; text-decoration: none; }
+.user-admin-heading .user-admin-back .panel-icon { flex: none; width: 17px; height: 17px; transform: rotate(90deg); }
+.user-admin-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+.user-admin-heading svg, .user-admin-search > svg { width: 18px; height: 18px; }
+.user-admin-card { min-width: 0; padding: clamp(12px, 1.6vw, 20px); border: 1px solid var(--brand-border); border-radius: 15px; background: var(--brand-white); }
+.user-admin-form { margin-top: 20px; }
+.user-admin-search { display: flex; align-items: center; gap: 8px; min-height: 43px; padding: 4px 5px 4px 13px; border: 1px solid var(--brand-border); border-radius: 999px; color: var(--brand-slate); }
+.user-admin-search:focus-within { outline: 2px solid var(--brand-primary); outline-offset: 1px; }
+.user-admin-search input { flex: 1; width: 0; min-width: 0; padding: 5px 0; border: 0; background: none; color: var(--brand-navy); box-shadow: none; outline: none; }
+.user-admin :is(.user-admin-search button, .user-admin-table a, .user-admin-pagination a) { min-height: 32px; padding: 6px 12px; border-radius: 999px; }
+.user-admin-filters { display: flex; flex-wrap: wrap; gap: 3px; margin: 14px 0; }
+.user-admin-filters a { padding: 6px 12px; border-radius: 999px; color: var(--brand-slate); font-weight: 650; font-size: .89rem; }
+.user-admin-filters a:hover, .user-admin-filters [aria-current="page"] { background: var(--brand-tint); color: var(--brand-navy); }
+.user-admin-table-scroll { overflow-x: auto; }
+.user-admin-table { width: 100%; min-width: 510px; border-collapse: collapse; font-size: .88rem; text-align: left; }
+.user-admin-table :is(th, td) { padding: 10px 8px; border-bottom: 1px solid var(--brand-border); vertical-align: middle; }
+.user-admin-table :is(th, td):first-child { padding-inline-start: 0; }
+.user-admin-table tbody th { font-weight: 650; }
+.user-admin-table tbody tr:last-child > * { border-bottom: 0; }
+.user-admin-identity { display: flex; align-items: center; gap: 9px; }
+.user-admin-identity .organization-icon { width: 38px; border-radius: 50%; font-size: .78rem; }
+.user-admin-table small { display: block; color: var(--brand-slate); font-size: .83rem; font-weight: 400; overflow-wrap: anywhere; }
+.user-admin-status { display: inline-flex; align-items: center; gap: 6px; color: var(--brand-primary-hover); font-weight: 700; }
+.user-admin-status::before { width: 7px; aspect-ratio: 1; border-radius: 50%; background: currentColor; content: ""; }
+.user-admin-status.is-blocked { color: #a52020; }
+.user-admin-empty { padding-block: 20px !important; color: var(--brand-slate); text-align: center; }
+.user-admin-pagination { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-top: 12px; color: var(--brand-slate); font-size: .86rem; }
+.user-admin-pagination nav { display: flex; gap: 6px; }
+.user-admin-excepcion { display: flex; gap: 8px; align-items: center; align-self: end; padding-block: 9px; font-size: .9rem; }
+.user-admin-excepcion input { accent-color: var(--brand-primary); border-radius: 4px; }
+.user-admin-secciones { margin: 18px 0 12px; }
+.user-admin-secciones [aria-disabled="true"] { padding: 8px 10px; color: var(--brand-slate); font-size: .9rem; }
+.user-admin-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.user-admin-detail-grid form > :is(button, .companies-field) { margin-top: 10px; }
+.user-admin-detail-grid summary, .user-admin-detail-grid .companies-control { min-height: 35px; padding: 7px 12px; cursor: pointer; }
+.user-admin-detail-grid details, .user-admin-detail-grid dl + p { margin-top: 10px; }
+@media (max-width: 760px) {
+    .user-admin-detail-grid { grid-template-columns: minmax(0, 1fr); }
+}

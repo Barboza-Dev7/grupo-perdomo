@@ -59,13 +59,18 @@ class Puesto extends Model
 
     public function scopeCubreSede(Builder $query, Sede $sede): Builder
     {
+        return $query->cubreSedes($sede->empresa_id, [$sede->id]);
+    }
+
+    public function scopeCubreSedes(Builder $query, int $empresaId, array $sedes): Builder
+    {
         return $query->where(fn (Builder $q) => $q->where('cobertura', 'grupo')
-            ->orWhereHas('sedesCobertura', fn (Builder $catalogo) => $catalogo->whereKey($sede->id))
+            ->orWhereHas('sedesCobertura', fn (Builder $catalogo) => $catalogo->whereKey($sedes))
             ->orWhere(fn (Builder $empresa) => $empresa
-                ->whereHas('empresasCobertura', fn (Builder $catalogo) => $catalogo->whereKey($sede->empresa_id))
-                ->whereDoesntHave('sedesCobertura', fn (Builder $catalogo) => $catalogo->where('puesto_sede.empresa_id', $sede->empresa_id)))
-            ->orWhere(fn (Builder $base) => $base->where('empresa_id', $sede->empresa_id)->whereDoesntHave('empresasCobertura')
-                ->where(fn (Builder $ubicacion) => $ubicacion->whereNull('sede_id')->orWhere('sede_id', $sede->id))));
+                ->whereHas('empresasCobertura', fn (Builder $catalogo) => $catalogo->whereKey($empresaId))
+                ->whereDoesntHave('sedesCobertura', fn (Builder $catalogo) => $catalogo->where('puesto_sede.empresa_id', $empresaId)))
+            ->orWhere(fn (Builder $base) => $base->where('empresa_id', $empresaId)->whereDoesntHave('empresasCobertura')
+                ->where(fn (Builder $ubicacion) => $ubicacion->whereNull('sede_id')->orWhereIn('sede_id', $sedes))));
     }
 
     public function cargo(): BelongsTo

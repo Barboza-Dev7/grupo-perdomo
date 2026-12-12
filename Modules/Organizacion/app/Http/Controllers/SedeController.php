@@ -3,6 +3,7 @@
 namespace Modules\Organizacion\Http\Controllers;
 
 use App\Http\Responses\PanelPage;
+use App\Support\AccesoPorAlcance;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
@@ -34,7 +35,8 @@ class SedeController
             $estado = '';
         }
 
-        $sedes = Sede::query()
+        $visibles = app(AccesoPorAlcance::class)->sedes($request->user(), 'organization.sedes.view');
+        $sedes = (clone $visibles)
             ->with('empresa:id,razon_social')
             ->when($buscar !== '', function (Builder $query) use ($buscar): void {
                 $pattern = '%'.$buscar.'%';
@@ -54,8 +56,8 @@ class SedeController
 
         return PanelPage::render($request, 'organizacion::sedes.index', 'organizacion::sedes.content', [
             'sedes' => $sedes,
-            'sedesTotal' => Sede::query()->count(),
-            'sedesActivas' => Sede::query()->where('activo', true)->count(),
+            'sedesTotal' => (clone $visibles)->count(),
+            'sedesActivas' => (clone $visibles)->where('activo', true)->count(),
             'buscar' => $buscar,
             'estado' => $estado,
         ]);
@@ -141,9 +143,15 @@ class SedeController
 
     private function form(Sede $sede): View
     {
+        $usuario = request()->user();
+        $permiso = $sede->exists ? 'organization.sedes.update' : 'organization.sedes.create';
+        $empresas = Empresa::query()->orderBy('razon_social')->get(['id', 'razon_social'])
+            ->filter(fn ($empresa) => ($sede->exists && $empresa->id === $sede->empresa_id)
+                || app(AccesoPorAlcance::class)->permite($usuario, $permiso, $empresa->id));
+
         return view('organizacion::sedes.form', [
             'sede' => $sede,
-            'empresas' => Empresa::query()->orderBy('razon_social')->get(['id', 'razon_social']),
+            'empresas' => $empresas,
         ]);
     }
 }

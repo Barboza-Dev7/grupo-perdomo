@@ -124,7 +124,9 @@ final class GuardarAsignacion
         $this->validarOcupacion($puesto, $empleado, $registro, $inicio, $datos);
         $antes = $registro->only(['fecha_inicio', 'fecha_fin', 'principal', 'temporal', 'activo']);
         $registro->update(['fecha_fin' => Carbon::createFromFormat('Y-m-d', $inicio)->subDay()->toDateString()]);
-        $nuevo = $empleado->asignaciones()->create([...$datos, 'puesto_id' => $puesto->id, 'fecha_inicio' => $inicio]);
+        $nuevo = $empleado->asignaciones()->make([...$datos, 'puesto_id' => $puesto->id, 'fecha_inicio' => $inicio]);
+        $nuevo->continuidad_acceso_id = $registro->continuidad_acceso_id ?? $registro->id;
+        $nuevo->save();
         AuditarPuesto::registrar($puesto, 'tipo_asignacion_actualizado', [
             'asignacion_id' => $registro->id,
             'asignacion_nueva_id' => $nuevo->id,

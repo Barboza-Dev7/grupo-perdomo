@@ -3,9 +3,11 @@
 namespace App\Http\Middleware;
 
 use App\Models\User;
+use App\Support\ActividadAcceso;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
 final class VerificarAccesoCuenta
@@ -15,10 +17,14 @@ final class VerificarAccesoCuenta
     public function handle(Request $request, Closure $next): Response
     {
         $guard = Auth::guard('web');
+        $sesion = $request->session();
+        $revocada = $sesion->has($guard->getName()) && config('session.driver') === 'database'
+            && DB::table('sesiones_revocadas')
+                ->where('huella', hash('sha256', $sesion->getId()))->where('vence_en', '>', now())->exists();
         $usuario = $guard->user();
 
-        if ($usuario instanceof User && ($usuario->accesoBloqueado()
-            || (int) $request->session()->get(self::VERSION_SESION, 0) !== (int) $usuario->version_acceso)) {
+        if ($revocada || ($usuario instanceof User && ($usuario->accesoBloqueado()
+            || (int) $request->session()->get(self::VERSION_SESION, 0) !== (int) $usuario->version_acceso))) {
             $guard->logoutCurrentDevice();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
@@ -28,6 +34,12 @@ final class VerificarAccesoCuenta
                 : redirect()->route('login');
         }
 
-        return $next($request);
+        $respuesta = $next($request);
+        if ($actor = $request->attributes->get('actividad.inicio')) {
+            app(ActividadAcceso::class)->registrar('sesion.inicio', 'usuario', $actor,
+                actor: $actor, sesion: $sesion->getId());
+        }
+
+        return $respuesta;
     }
 }
