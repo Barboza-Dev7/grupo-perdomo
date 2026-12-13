@@ -13,12 +13,12 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Modules\Organizacion\Http\Requests\MarcaRequest;
 use Modules\Organizacion\Models\Marca;
-use Modules\Organizacion\Support\LogoStorage;
+use Modules\Organizacion\Support\ImageStorage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class MarcaController
 {
-    public function __construct(private readonly LogoStorage $logos) {}
+    public function __construct(private readonly ImageStorage $logos) {}
 
     public function index(Request $request): Response
     {

@@ -46,6 +46,13 @@ export default function panelTabs() {
             this.tabs = [...new Set(['home', ...previous, this.active])];
             this.remember();
 
+            const interactive = this.$el.querySelector('[data-panel-htmx]');
+            if (interactive) {
+                void getHtmx().then((client) => client.process(interactive)).catch(() => {
+                    // Links still open their full page when HTMX cannot load.
+                });
+            }
+
             if ('scrollRestoration' in history) {
                 history.scrollRestoration = 'manual';
             }
@@ -149,9 +156,17 @@ export default function panelTabs() {
 
             const page = pages.get(id);
             const fields = page?.querySelectorAll('form[data-panel-draft] input:not([type=hidden]), form[data-panel-draft] textarea, form[data-panel-draft] select');
-            const unsaved = fields && Array.from(fields).some((field) => field instanceof HTMLSelectElement
-                ? Array.from(field.options).some((option) => option.selected !== option.defaultSelected)
-                : field.value !== field.defaultValue);
+            const unsaved = fields && Array.from(fields).some((field) => {
+                if (field instanceof HTMLSelectElement) {
+                    return Array.from(field.options).some((option) => option.selected !== option.defaultSelected);
+                }
+
+                if (field.type === 'checkbox' || field.type === 'radio') {
+                    return field.checked !== field.defaultChecked;
+                }
+
+                return field.value !== field.defaultValue;
+            });
 
             if (unsaved && !window.confirm('Esta pestaña tiene cambios sin guardar. ¿Quieres cerrarla?')) {
                 return;

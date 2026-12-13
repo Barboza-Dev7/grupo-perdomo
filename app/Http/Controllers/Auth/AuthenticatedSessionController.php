@@ -36,6 +36,9 @@ class AuthenticatedSessionController extends Controller
      */
     public function destroy(Request $request): RedirectResponse
     {
+        $actor = $request->user()->id;
+        app(\App\Support\ActividadAcceso::class)->registrar('sesion.salida', 'usuario', $actor,
+            actor: $actor, sesion: $request->session()->getId());
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();

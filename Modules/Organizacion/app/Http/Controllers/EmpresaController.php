@@ -3,23 +3,28 @@
 namespace Modules\Organizacion\Http\Controllers;
 
 use App\Http\Responses\PanelPage;
+use App\Support\AccesoPorAlcance;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Modules\Organizacion\Http\Requests\EmpresaRequest;
+use Modules\Organizacion\Models\Empleado;
 use Modules\Organizacion\Models\Empresa;
+use Modules\Organizacion\Models\Puesto;
 use Modules\Organizacion\Models\Sede;
-use Modules\Organizacion\Support\LogoStorage;
+use Modules\Organizacion\Support\FechaOperativa;
+use Modules\Organizacion\Support\ImageStorage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class EmpresaController
 {
-    public function __construct(private readonly LogoStorage $logos) {}
+    public function __construct(private readonly ImageStorage $logos) {}
 
     public function index(Request $request): Response
     {
@@ -31,8 +36,18 @@ class EmpresaController
             $estado = '';
         }
 
-        $empresas = Empresa::query()
+        $hoy = FechaOperativa::hoy()->toDateString();
+        $cobertura = Puesto::query()->cubreEmpresa(DB::raw('empresas.id'))->where('puestos.activo', true)->selectRaw('count(*)');
+        $acceso = app(AccesoPorAlcance::class);
+        $visibles = $acceso->empresas($request->user(), 'organization.empresas.view');
+        $general = $acceso->permite($request->user(), 'organization.empresas.view');
+        $empresas = (clone $visibles)
             ->withCount(['sedes as sedes_activas_count' => fn (Builder $query) => $query->where('activo', true)])
+            ->addSelect([
+                'puestos_count' => clone $cobertura,
+                'puestos_ocupados_count' => (clone $cobertura)->whereHas('asignaciones',
+                    fn (Builder $ocupacion) => $ocupacion->vigentesConEmpleadoActivo($hoy)),
+            ])
             ->when($search !== '', function (Builder $query) use ($search): void {
                 $query->where(function (Builder $query) use ($search): void {
                     $query->whereLike('razon_social', '%'.$search.'%')
@@ -55,8 +70,10 @@ class EmpresaController
 
         return PanelPage::render($request, 'organizacion::empresas.index', 'organizacion::empresas.content', [
             'empresas' => $empresas,
-            'empresasActivas' => Empresa::query()->where('activa', true)->count(),
-            'sedesTotal' => Sede::query()->count(),
+            'empresasActivas' => (clone $visibles)->where('activa', true)->count(),
+            'sedesTotal' => Sede::query()->whereIn('empresa_id', (clone $visibles)->select('id'))->count(),
+            'marcasRelacionadas' => DB::table('sede_marca')->whereIn('sede_id', Sede::query()->whereIn('empresa_id', (clone $visibles)->select('id'))->select('id'))->where('activo', true)->distinct()->count('marca_id'),
+            'empleadosAsignados' => $general ? Empleado::query()->whereHas('asignaciones', fn ($query) => $query->vigentesConEmpleadoActivo(FechaOperativa::hoy()->toDateString()))->count() : '—',
             'buscar' => $search,
             'estado' => $estado,
         ]);

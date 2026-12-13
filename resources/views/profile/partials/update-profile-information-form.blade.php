@@ -33,13 +33,13 @@
                     <p class="text-sm mt-2 text-brand-navy">
                         {{ __('Your email address is unverified.') }}
 
-                        <button form="send-verification" class="underline text-sm text-brand-slate hover:text-brand-navy rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-emerald">
+                        <button form="send-verification" class="underline text-sm text-brand-slate hover:text-brand-navy rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-primary">
                             {{ __('Click here to re-send the verification email.') }}
                         </button>
                     </p>
 
                     @if (session('status') === 'verification-link-sent')
-                        <p class="mt-2 font-medium text-sm text-brand-action">
+                        <p class="mt-2 font-medium text-sm text-brand-primary">
                             {{ __('A new verification link has been sent to your email address.') }}
                         </p>
                     @endif

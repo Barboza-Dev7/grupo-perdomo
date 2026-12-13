@@ -5,7 +5,7 @@ namespace Modules\Organizacion\Http\Requests;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Modules\Organizacion\Models\Empresa;
-use Modules\Organizacion\Support\LogoStorage;
+use Modules\Organizacion\Support\ImageStorage;
 
 class EmpresaRequest extends FormRequest
 {
@@ -40,7 +40,7 @@ class EmpresaRequest extends FormRequest
             'razon_social' => ['required', 'string', 'max:200'],
             'nombre_comercial' => ['nullable', 'string', 'max:150'],
             'nit' => ['required', 'string', 'min:2', 'max:20', 'regex:/^[0-9]+$/D', $uniqueNit],
-            'logo' => LogoStorage::RULES,
+            'logo' => ImageStorage::RULES,
             'activa' => ['required', 'boolean'],
         ];
     }
@@ -61,7 +61,7 @@ class EmpresaRequest extends FormRequest
             'nit.unique' => 'Ya existe una empresa con este NIT.',
             'activa.required' => 'Selecciona el estado de la empresa.',
             'activa.boolean' => 'Selecciona un estado válido.',
-            ...LogoStorage::MESSAGES,
+            ...ImageStorage::MESSAGES,
         ];
     }
 }

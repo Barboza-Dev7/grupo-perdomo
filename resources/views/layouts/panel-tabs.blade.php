@@ -12,10 +12,24 @@
                     @keydown.delete.prevent="closeTab(id)">
                     <template x-if="id === 'home'"><x-panel-icon name="home" /></template>
                     <template x-if="id === 'profile'"><x-panel-icon name="user" /></template>
+                    <template x-if="id === 'sesiones'"><x-panel-icon name="monitor" /></template>
+                    <template x-if="id === 'actividad'"><x-panel-icon name="history" /></template>
+                    <template x-if="id === 'roles'"><x-panel-icon name="shield" /></template>
+                    <template x-if="id === 'autorizaciones'"><x-panel-icon name="lock" /></template>
+                    <template x-if="id === 'usuarios'"><x-panel-icon name="organization" /></template>
+                    <template x-if="id === 'permisos'"><x-panel-icon name="key" /></template>
+                    <template x-if="id === 'control-acceso'"><x-panel-icon name="shield" /></template>
                     <template x-if="id === 'organizacion'"><x-panel-icon name="organization" /></template>
+                    <template x-if="id === 'posventa'"><x-panel-icon name="headset" /></template>
+                    <template x-if="id === 'ordenes-servicio'"><x-panel-icon name="reports" /></template>
                     <template x-if="id === 'empresas'"><x-panel-icon name="building" /></template>
                     <template x-if="id === 'marcas'"><x-panel-icon name="tag" /></template>
                     <template x-if="id === 'sedes'"><x-panel-icon name="pin" /></template>
+                    <template x-if="id === 'areas'"><x-panel-icon name="layers" /></template>
+                    <template x-if="id === 'cargos'"><x-panel-icon name="briefcase" /></template>
+                    <template x-if="id === 'empleados'"><x-panel-icon name="organization" /></template>
+                    <template x-if="id === 'asignaciones'"><x-panel-icon name="hierarchy" /></template>
+                    <template x-if="id === 'organigrama' || id === 'puestos'"><x-panel-icon name="hierarchy" /></template>
                     <span x-text="routes[id].label"></span>
                 </button>
                 <template x-if="id !== 'home'">

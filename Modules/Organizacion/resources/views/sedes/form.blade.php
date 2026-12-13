@@ -35,7 +35,7 @@
                 </div>
             </div>
         @else
-            <form class="companies-card companies-form" method="POST" action="{{ $action }}" data-panel-draft>
+            <form class="companies-card companies-form" method="POST" action="{{ $action }}" enctype="multipart/form-data" data-panel-draft>
                 @csrf
                 @if ($editing)
                     @method('PATCH')
@@ -83,6 +83,25 @@
                         @enderror
                     </div>
                 </div>
+
+                <section class="site-photo-upload" id="sede-foto" aria-labelledby="site-photo-upload-title">
+                    <h2 id="site-photo-upload-title">Foto de la sede</h2>
+
+                    @if ($sede->foto)
+                        @include('organizacion::sedes.foto')
+                    @endif
+
+                    <div class="companies-field">
+                        <label for="foto">{{ $sede->foto ? 'Reemplazar foto' : 'Añadir foto' }} <span>(opcional)</span></label>
+                        <input type="file" id="foto" name="foto" accept="image/jpeg,image/png,image/webp"
+                            aria-describedby="foto-ayuda{{ $errors->has('foto') ? ' foto-error' : '' }}"
+                            @error('foto') aria-invalid="true" @enderror>
+                        <p id="foto-ayuda" class="companies-field-help">Formato 16:9, por ejemplo 1600 × 900. JPG, PNG o WebP de hasta 2 MB.</p>
+                        @error('foto')
+                            <p id="foto-error" class="companies-field-error" role="alert">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </section>
 
                 <div class="companies-form-actions">
                     <a class="companies-control" href="{{ route('organizacion.sedes.index') }}">Cancelar</a>

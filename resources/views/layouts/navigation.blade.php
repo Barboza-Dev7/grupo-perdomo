@@ -1,16 +1,3 @@
-@php
-    $panelModules = [
-        'headset' => 'Posventa',
-        'box' => 'Inventario',
-        'cart' => 'Compras',
-        'coins' => 'Tesorería',
-        'chart' => 'Contabilidad',
-        'organization' => 'Organización',
-        'reports' => 'Reportes',
-        'settings' => 'Configuración',
-    ];
-@endphp
-
 <aside class="panel-sidebar" id="panel-sidebar" :class="{ 'panel-sidebar--open': navigationOpen }"
     @click.outside="navigationOpen = false"
     @keydown.escape.window="if (navigationOpen) { navigationOpen = false; $refs.navigationToggle.focus() }">
@@ -18,7 +5,7 @@
         aria-label="Expandir menú" :aria-label="navigationOpen ? 'Contraer menú' : 'Expandir menú'"
         aria-expanded="false" :aria-expanded="navigationOpen"
         :title="navigationOpen ? 'Contraer menú' : 'Expandir menú'" @click="navigationOpen = !navigationOpen">
-        <img src="{{ asset('grupo-perdomo-gp-sidebar.png') }}" alt="" width="80" height="42">
+        <img src="{{ asset('grupo-perdomo-gp-sidebar-azul.png') }}" alt="" width="80" height="42">
         <span class="panel-brand-name" aria-hidden="true">Grupo<strong>Perdomo</strong></span>
         <x-panel-icon name="chevron" />
     </button>
@@ -33,23 +20,40 @@
                     <span class="panel-nav-label">Inicio</span>
                 </a>
             </li>
-            @foreach ($panelModules as $icon => $label)
+            @if (isset($panelTabs['organizacion']) || isset($panelTabs['control-acceso']))
+                <li class="panel-navigation-heading panel-nav-label">Administración</li>
+            @endif
+            @if (isset($panelTabs['organizacion']))
                 <li>
-                    @if ($icon === 'organization' && isset($panelTabs['organizacion']))
-                        <a class="panel-nav-item" href="{{ $panelTabs['organizacion']['url'] }}" data-panel-open="organizacion"
-                            :aria-current="['organizacion', 'empresas', 'marcas', 'sedes'].includes(active) ? 'page' : null" aria-label="{{ $label }}" title="{{ $label }}"
-                            @if (request()->routeIs('organizacion.*')) aria-current="page" @endif>
-                            <x-panel-icon :name="$icon" />
-                            <span class="panel-nav-label">{{ $label }}</span>
-                        </a>
-                    @else
-                        <button class="panel-nav-item" type="button" aria-label="{{ $label }}" title="{{ $label }}" disabled>
-                            <x-panel-icon :name="$icon" />
-                            <span class="panel-nav-label">{{ $label }}</span>
-                        </button>
-                    @endif
+                    <a class="panel-nav-item" href="{{ $panelTabs['organizacion']['url'] }}" data-panel-open="organizacion"
+                        :aria-current="['organizacion', 'empresas', 'marcas', 'sedes', 'areas', 'cargos', 'empleados', 'asignaciones', 'organigrama', 'puestos'].includes(active) ? 'page' : null"
+                        aria-label="Organización" title="Organización" @if (request()->routeIs('organizacion.*')) aria-current="page" @endif>
+                        <x-panel-icon name="organization" />
+                        <span class="panel-nav-label">Organización</span>
+                    </a>
                 </li>
-            @endforeach
+            @endif
+            @if (isset($panelTabs['control-acceso']))
+                <li>
+                    <a class="panel-nav-item" href="{{ $panelTabs['control-acceso']['url'] }}" data-panel-open="control-acceso"
+                        :aria-current="['control-acceso', 'usuarios', 'permisos', 'roles', 'autorizaciones', 'sesiones', 'actividad'].includes(active) ? 'page' : null" aria-label="Control de acceso" title="Control de acceso"
+                        @if (request()->routeIs('control-acceso.*')) aria-current="page" @endif>
+                        <x-panel-icon name="shield" />
+                        <span class="panel-nav-label">Control de acceso</span>
+                    </a>
+                </li>
+            @endif
+            @if (isset($panelTabs['posventa']))
+                <li class="panel-navigation-heading panel-nav-label">Operaciones</li>
+                <li>
+                    <a class="panel-nav-item" href="{{ $panelTabs['posventa']['url'] }}" data-panel-open="posventa"
+                        :aria-current="['posventa', 'ordenes-servicio'].includes(active) ? 'page' : null" aria-label="Posventa" title="Posventa"
+                        @if (request()->routeIs('posventa.*')) aria-current="page" @endif>
+                        <x-panel-icon name="headset" />
+                        <span class="panel-nav-label">Posventa</span>
+                    </a>
+                </li>
+            @endif
         </ul>
     </nav>
 

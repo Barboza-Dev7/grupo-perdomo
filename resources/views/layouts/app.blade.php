@@ -24,14 +24,69 @@
             ];
             $activeTab = match (true) {
                 request()->routeIs('profile.edit') => 'profile',
+                request()->routeIs('control-acceso.sesiones.*') => 'sesiones',
+                request()->routeIs('control-acceso.actividad.*') => 'actividad',
+                request()->routeIs('control-acceso.roles.*') => 'roles',
+                request()->routeIs('control-acceso.autorizaciones.*') => 'autorizaciones',
+                request()->routeIs('control-acceso.index') => 'control-acceso',
+                request()->routeIs('control-acceso.usuarios.*') => 'usuarios',
+                request()->routeIs('control-acceso.permisos.index') => 'permisos',
                 request()->routeIs('organizacion.index') => 'organizacion',
+                request()->routeIs('posventa.index') => 'posventa',
+                request()->routeIs('posventa.ordenes.*') => 'ordenes-servicio',
                 request()->routeIs('organizacion.empresas.*') => 'empresas',
                 request()->routeIs('organizacion.marcas.*') => 'marcas',
                 request()->routeIs('organizacion.sedes.*') => 'sedes',
+                request()->routeIs('organizacion.areas.*') => 'areas',
+                request()->routeIs('organizacion.cargos.*') => 'cargos',
+                request()->routeIs('organizacion.asignaciones.index') => 'asignaciones',
+                request()->routeIs('organizacion.organigrama.index') => 'organigrama',
+                request()->routeIs('organizacion.puestos.*') => 'puestos',
+                request()->routeIs('organizacion.empleados.*') => 'empleados',
                 default => 'home',
             };
 
-            if (\Illuminate\Support\Facades\Route::has('organizacion.index')) {
+            if ($panelUser->can('administrar-control-acceso') || collect(app(\App\Support\AccesoPorAlcance::class)->alcances($panelUser))->keys()->contains(fn ($p) => str_starts_with($p,'access.'))) {
+                $panelTabs['control-acceso'] = [
+                    'label' => 'Control de acceso',
+                    'title' => 'Control de acceso',
+                    'url' => route('control-acceso.index'),
+                ];
+                foreach (['roles'=>'Roles','autorizaciones'=>'Autorizaciones','sesiones'=>'Sesiones','actividad'=>'Registro de actividad'] as $id => $label) {
+                    $panelTabs[$id] = ['label'=>$label,'title'=>$label,'url'=>$activeTab === $id ? request()->fullUrl() : route('control-acceso.'.$id.'.index'),'showInMenu'=>false];
+                }
+                $panelTabs['usuarios'] = [
+                    'label' => 'Usuarios',
+                    'title' => $activeTab === 'usuarios' ? (string) ($title ?? 'Usuarios') : 'Usuarios',
+                    'url' => $activeTab === 'usuarios' ? request()->fullUrl() : route('control-acceso.usuarios.index'),
+                    'showInMenu' => false,
+                ];
+                $panelTabs['permisos'] = [
+                    'label' => 'Permisos',
+                    'title' => 'Permisos',
+                    'url' => $activeTab === 'permisos' ? request()->fullUrl() : route('control-acceso.permisos.index'),
+                    'showInMenu' => false,
+                ];
+            }
+
+            if (\Illuminate\Support\Facades\Route::has('posventa.index') && $panelUser->hasRole('admin', 'web')) {
+                $panelTabs['posventa'] = [
+                    'label' => 'Posventa',
+                    'title' => 'Posventa',
+                    'url' => route('posventa.index'),
+                ];
+            }
+
+            if (isset($panelTabs['posventa'])) {
+                $panelTabs['ordenes-servicio'] = [
+                    'label' => 'Órdenes de servicio',
+                    'title' => 'Órdenes de servicio',
+                    'url' => route('posventa.ordenes.index'),
+                    'showInMenu' => false,
+                ];
+            }
+
+            if (\Illuminate\Support\Facades\Route::has('organizacion.index') && ($panelUser->hasRole('admin') || collect(app(\App\Support\AccesoPorAlcance::class)->alcances($panelUser))->keys()->contains(fn ($p) => str_starts_with($p,'organization.')))) {
                 $panelTabs['organizacion'] = [
                     'label' => 'Organización',
                     'title' => 'Organización',
@@ -55,6 +110,53 @@
                     'url' => $activeTab === 'sedes' ? request()->fullUrl() : route('organizacion.sedes.index'),
                     'showInMenu' => false,
                 ];
+                $panelTabs['areas'] = [
+                    'label' => 'Áreas y departamentos',
+                    'title' => $activeTab === 'areas' ? (string) ($title ?? 'Áreas y departamentos') : 'Áreas y departamentos',
+                    'url' => $activeTab === 'areas' ? request()->fullUrl() : route('organizacion.areas.index'),
+                    'showInMenu' => false,
+                ];
+                $panelTabs['cargos'] = [
+                    'label' => 'Cargos',
+                    'title' => $activeTab === 'cargos' ? (string) ($title ?? 'Cargos') : 'Cargos',
+                    'url' => $activeTab === 'cargos' ? request()->fullUrl() : route('organizacion.cargos.index'),
+                    'showInMenu' => false,
+                ];
+                $panelTabs['empleados'] = [
+                    'label' => 'Empleados',
+                    'title' => $activeTab === 'empleados' ? (string) ($title ?? 'Empleados') : 'Empleados',
+                    'url' => $activeTab === 'empleados' ? request()->fullUrl() : route('organizacion.empleados.index'),
+                    'showInMenu' => false,
+                ];
+                $panelTabs['asignaciones'] = [
+                    'label' => 'Asignaciones',
+                    'title' => 'Asignaciones laborales',
+                    'url' => $activeTab === 'asignaciones' ? request()->fullUrl() : route('organizacion.asignaciones.index'),
+                    'showInMenu' => false,
+                ];
+                $panelTabs['organigrama'] = [
+                    'label' => 'Organigrama',
+                    'title' => 'Organigrama',
+                    'url' => route('organizacion.organigrama.index'),
+                    'showInMenu' => false,
+                ];
+                $panelTabs['puestos'] = [
+                    'label' => 'Puestos',
+                    'title' => $activeTab === 'puestos' ? (string) ($title ?? 'Puestos') : 'Puestos',
+                    'url' => $activeTab === 'puestos' ? request()->fullUrl() : route('organizacion.puestos.index'),
+                    'showInMenu' => false,
+                ];
+            }
+            if (!$panelUser->hasRole('admin')) {
+                foreach (['usuarios'=>'access.users.view','permisos'=>'access.permissions.view','roles'=>'access.roles.view','autorizaciones'=>'access.authorizations.view','sesiones'=>'access.sessions.view','actividad'=>'access.activity.view'] as $id=>$permiso) {
+                    if ($id !== $activeTab && !$panelUser->can($permiso)) {
+                        unset($panelTabs[$id]);
+                    }
+                }
+                $alcances = app(\App\Support\AccesoPorAlcance::class)->alcances($panelUser);
+                if (!collect($alcances)->keys()->contains(fn ($p) => str_starts_with($p,'organization.'))) {
+                    unset($panelTabs['organizacion']);
+                }
             }
         @endphp
 
@@ -68,7 +170,7 @@
 
             <header class="panel-header">
                 <a class="panel-header-brand" href="{{ route('dashboard') }}" data-panel-open="home">
-                    <img src="{{ asset('grupo-perdomo-gp.png') }}" alt="" width="80" height="42">
+                    <img src="{{ asset('grupo-perdomo-gp-azul.png') }}" alt="" width="80" height="42">
                     <span>Grupo Perdomo</span>
                 </a>
 

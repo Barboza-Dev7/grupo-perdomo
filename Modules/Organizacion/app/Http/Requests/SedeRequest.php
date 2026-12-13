@@ -28,6 +28,7 @@ class SedeRequest extends FormRequest
             'direccion' => ['required', 'string', 'max:255'],
             'telefono' => ['nullable', 'string', 'max:20'],
             'activo' => ['required', 'boolean'],
+            'foto' => ['bail', 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:ratio=16/9'],
         ];
     }
 
@@ -43,6 +44,11 @@ class SedeRequest extends FormRequest
             'direccion.required' => 'Escribe la dirección.',
             'activo.required' => 'Selecciona el estado de la sede.',
             'activo.boolean' => 'Selecciona un estado válido.',
+            'foto.image' => 'Selecciona una sola imagen para la sede.',
+            'foto.mimes' => 'La foto debe ser JPG, PNG o WebP.',
+            'foto.max' => 'La foto puede pesar hasta 2 MB.',
+            'foto.dimensions' => 'La foto debe tener una relación de aspecto 16:9.',
+            'foto.uploaded' => 'No se pudo cargar la foto. Comprueba su tamaño.',
             '*.string' => 'El campo :attribute debe ser texto.',
             '*.max' => 'El campo :attribute puede tener hasta :max caracteres.',
         ];

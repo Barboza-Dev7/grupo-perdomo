@@ -1,13 +1,13 @@
 :root {
-    --brand-navy: #0B1F35;
-    --brand-emerald: #008F50;
-    --brand-bright: #22C55E;
+    --brand-navy: #0F2035;
+    --brand-navy-secondary: #1E3A5F;
+    --brand-primary: #2563EB;
+    --brand-primary-hover: #1D4ED8;
+    --brand-accent: #60A5FA;
+    --brand-tint: #DBEAFE;
+    --brand-subtle: #EFF6FF;
+    --brand-light: #F1F5F9;
     --brand-white: #FFFFFF;
-    --brand-light: #F4F6F9;
+    --brand-border: #E2E8F0;
     --brand-slate: #64748B;
-
-    --brand-action: color-mix(in srgb, var(--brand-emerald) 85%, var(--brand-navy));
-    --brand-border: color-mix(in srgb, var(--brand-slate) 36%, var(--brand-white));
-    --brand-divider: color-mix(in srgb, var(--brand-slate) 18%, var(--brand-white));
-    --brand-tint: color-mix(in srgb, var(--brand-bright) 13%, var(--brand-white));
 }

@@ -86,7 +86,7 @@ test('un usuario sin rol admin puede consultar pero no modificar sedes', functio
     ];
     $sede = Sede::create($datos);
 
-    $this->actingAs(User::factory()->create())->get(route('organizacion.sedes.index'))
+    $this->actingAs(lectorOrganizacion('sedes.view', 'sedes.view_personal'))->get(route('organizacion.sedes.index'))
         ->assertOk()
         ->assertSee('Sede central')
         ->assertDontSee('Nueva sede');
@@ -95,4 +95,37 @@ test('un usuario sin rol admin puede consultar pero no modificar sedes', functio
     $this->get(route('organizacion.sedes.edit', $sede))->assertForbidden();
     $this->post(route('organizacion.sedes.store'), $datos)->assertForbidden();
     $this->patch(route('organizacion.sedes.update', $sede), $datos)->assertForbidden();
+});
+
+test('la ficha individual muestra los datos de la sede y enlaza Personal', function (): void {
+    $empresa = Empresa::create(['razon_social' => 'Empresa de la sede', 'nit' => '1900000001']);
+    $sede = $empresa->sedes()->create([
+        'nombre' => 'Sede individual',
+        'departamento' => 'Magdalena',
+        'ciudad' => 'Santa Marta',
+        'direccion' => 'Calle principal 24',
+        'activo' => false,
+    ]);
+
+    $this->actingAs(lectorOrganizacion('sedes.view', 'sedes.view_personal'))
+        ->get(route('organizacion.sedes.index'))
+        ->assertOk()
+        ->assertSee(route('organizacion.sedes.show', $sede));
+
+    $this->get(route('organizacion.sedes.show', $sede))
+        ->assertOk()
+        ->assertSee('Información general')
+        ->assertSee('Empresa de la sede')
+        ->assertSee('Calle principal 24')
+        ->assertSee('Sede inactiva')
+        ->assertSee($sede->created_at->format('d/m/Y'))
+        ->assertSee('Sin registrar')
+        ->assertSee(route('organizacion.sedes.configuracion', $sede))
+        ->assertSee(route('organizacion.sedes.personal', $sede));
+
+    $this->get(route('organizacion.sedes.show', $sede), ['HX-Request' => 'true'])
+        ->assertOk()
+        ->assertHeader('X-Panel-Fragment', 'true')
+        ->assertSee('Sede individual')
+        ->assertDontSee('class="panel-shell"', false);
 });
