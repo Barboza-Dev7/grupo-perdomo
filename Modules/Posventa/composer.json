@@ -1,0 +1,8 @@
+{
+    "name": "grupo-perdomo/posventa",
+    "autoload": {
+        "psr-4": {
+            "Modules\\Posventa\\": "app/"
+        }
+    }
+}

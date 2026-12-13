@@ -4,6 +4,6 @@
     "description": "",
     "keywords": [],
     "priority": 0,
-    "providers": [],
+    "providers": ["Modules\\Posventa\\Providers\\PosventaServiceProvider"],
     "files": []
 }

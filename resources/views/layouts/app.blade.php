@@ -32,6 +32,8 @@
                 request()->routeIs('control-acceso.usuarios.*') => 'usuarios',
                 request()->routeIs('control-acceso.permisos.index') => 'permisos',
                 request()->routeIs('organizacion.index') => 'organizacion',
+                request()->routeIs('posventa.index') => 'posventa',
+                request()->routeIs('posventa.ordenes.*') => 'ordenes-servicio',
                 request()->routeIs('organizacion.empresas.*') => 'empresas',
                 request()->routeIs('organizacion.marcas.*') => 'marcas',
                 request()->routeIs('organizacion.sedes.*') => 'sedes',
@@ -63,6 +65,23 @@
                     'label' => 'Permisos',
                     'title' => 'Permisos',
                     'url' => $activeTab === 'permisos' ? request()->fullUrl() : route('control-acceso.permisos.index'),
+                    'showInMenu' => false,
+                ];
+            }
+
+            if (\Illuminate\Support\Facades\Route::has('posventa.index') && $panelUser->hasRole('admin', 'web')) {
+                $panelTabs['posventa'] = [
+                    'label' => 'Posventa',
+                    'title' => 'Posventa',
+                    'url' => route('posventa.index'),
+                ];
+            }
+
+            if (isset($panelTabs['posventa'])) {
+                $panelTabs['ordenes-servicio'] = [
+                    'label' => 'Órdenes de servicio',
+                    'title' => 'Órdenes de servicio',
+                    'url' => route('posventa.ordenes.index'),
                     'showInMenu' => false,
                 ];
             }

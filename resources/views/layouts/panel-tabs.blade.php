@@ -20,6 +20,8 @@
                     <template x-if="id === 'permisos'"><x-panel-icon name="key" /></template>
                     <template x-if="id === 'control-acceso'"><x-panel-icon name="shield" /></template>
                     <template x-if="id === 'organizacion'"><x-panel-icon name="organization" /></template>
+                    <template x-if="id === 'posventa'"><x-panel-icon name="headset" /></template>
+                    <template x-if="id === 'ordenes-servicio'"><x-panel-icon name="reports" /></template>
                     <template x-if="id === 'empresas'"><x-panel-icon name="building" /></template>
                     <template x-if="id === 'marcas'"><x-panel-icon name="tag" /></template>
                     <template x-if="id === 'sedes'"><x-panel-icon name="pin" /></template>

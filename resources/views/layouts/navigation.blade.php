@@ -43,6 +43,17 @@
                     </a>
                 </li>
             @endif
+            @if (isset($panelTabs['posventa']))
+                <li class="panel-navigation-heading panel-nav-label">Operaciones</li>
+                <li>
+                    <a class="panel-nav-item" href="{{ $panelTabs['posventa']['url'] }}" data-panel-open="posventa"
+                        :aria-current="['posventa', 'ordenes-servicio'].includes(active) ? 'page' : null" aria-label="Posventa" title="Posventa"
+                        @if (request()->routeIs('posventa.*')) aria-current="page" @endif>
+                        <x-panel-icon name="headset" />
+                        <span class="panel-nav-label">Posventa</span>
+                    </a>
+                </li>
+            @endif
         </ul>
     </nav>
 
